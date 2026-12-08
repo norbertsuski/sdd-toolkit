@@ -408,4 +408,4 @@ Three implementation reviews found nine, seven and five gaps. All are fixed, wit
 
 #### Manual
 
-- [ ] 3.6 The CI run on the pull request shows all three checks passing
+- [x] 3.6 The CI run on the pull request shows all three checks passing — ca97a10

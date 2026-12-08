@@ -1,10 +1,14 @@
 ---
 change_id: requirement-tracing-format
 title: Define the requirement tracing format and sample folders
-status: implemented
+status: impl_reviewed
 created: 2026-12-08
 updated: 2026-12-08
 archived_at: null
+verified_source: review:reviews/impl-review.md
+verified_verdict: APPROVED
+verified_fingerprint: sha256:16863ce84a299e9b8848b0eea365421932df21039105c72eb85809373f59d556
+verified_at: 2026-12-08
 ---
 
 ## Notes

@@ -22,3 +22,14 @@
 
 - `P1-P3 — profile=deep; tier=strong; model=inherited; effort=inherited; context=broad, carrier=inline (advisory); verification=independent; why=new shared format that later roadmap slices copy`
 - `reviewer — profile=deep; tier=strong; model=default; effort=default; context=broad; verification=independent; why=matches the implementation risk`
+
+### After the phases
+
+- Reviews: four full reviews. The first three were NEEDS ATTENTION with 9, 7 and 5 findings, fixed inline in 7a93801, 212a599 and ca97a10. The fourth was APPROVED.
+- Plan text changed after the reviews ("Changes After Review" and the follow-ups). New plan fingerprint: `sha256:b053b42e5f46`
+
+- **Reviewer profile**: deep — default model — default effort — two new independent reviewers for each review, because later roadmap items copy this format
+- **Verification**: impl-review: APPROVED
+- **Human interventions**: approved the plan fixes, the contract, each commit and each round of review fixes; accepted the six findings of the last review as follow-ups
+- **Project impact**: roadmap — S-01 and S-02 get the points in `follow-ups/review-fixes.md`, and S-01 also the follow-ups in `plan.md`
+- **Result**: complete

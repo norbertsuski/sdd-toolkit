@@ -126,7 +126,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - What happens when an old Codex or Cursor copy meets an upgraded folder (Open Roadmap Question 2)? — Owner: user. Block: no.
-- **Risk:** IDs stop at the roadmap today, so the north star has nothing to check below that level until this lands. It must not add questions to the normal flow. Before anyone can opt in, `/sdd-roadmap` must read the current PRD rather than only `prd.md`.
+- **Risk:** IDs stop at the roadmap today, so the north star has nothing to check below that level until this lands. It must not add questions to the normal flow. Before anyone can opt in, `/sdd-roadmap` must read the current PRD rather than only `prd.md`. F-01 left more points for this slice in its plan and its `follow-ups/review-fixes.md`.
 - **Status:** proposed
 
 ### S-02: Report uncovered requirements
@@ -138,7 +138,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Parallel with:** F-03, S-06, S-07, S-08, S-10, S-11
 - **Blockers:** —
 - **Unknowns:** —
-- **Risk:** Placed as early as its prerequisites allow. Results must say what was checked and never imply the code is done. Folders that predate tracing must not fail, and skills must say when the check is skipped because the CLI is missing.
+- **Risk:** Placed as early as its prerequisites allow. Results must say what was checked and never imply the code is done. Folders that predate tracing must not fail, and skills must say when the check is skipped because the CLI is missing. F-01 left points for this slice in its `follow-ups/review-fixes.md`.
 - **Status:** proposed
 
 ### S-03: Block missed requirements at review
