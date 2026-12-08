@@ -2,9 +2,9 @@
 
 > "If you don't have a strong preference, go with the recommended default for your `(product_type, language_family)` cell. If you have a production stack, stick with it when it meets the four agent-friendly criteria."
 
-This doc specifies the four quality criteria the LLM applies during decision-flow Step B (`references/decision-flow.md`), what each means, the load-bearing per-language-family caveat for criterion 3, and the hard-filter + soft-challenge enforcement modes.
+This doc specifies the four quality criteria the LLM applies during decision-flow Step B (`../../sdd-tech-stack-selector/references/decision-flow.md`), what each means, the load-bearing per-language-family caveat for criterion 3, and the hard-filter + soft-challenge enforcement modes.
 
-The four criteria are tracked per starter as `agent_friendly.{typed, convention_based, popular_in_training, well_documented}` booleans in `references/starter-registry.yaml`. The LLM does NOT re-derive them at runtime — it reads the booleans and applies them.
+The four criteria are tracked per starter as `agent_friendly.{typed, convention_based, popular_in_training, well_documented}` booleans in `../../sdd-tech-stack-selector/references/starter-registry.yaml`. The LLM does NOT re-derive them at runtime — it reads the booleans and applies them.
 
 ---
 

@@ -65,15 +65,20 @@ Before creating anything:
 
    - On failure, print: `error: change-id "<id>" is not kebab-case. Use lowercase letters, digits, and single hyphens only (e.g., "oauth-login", not "OAuth Login").` and STOP.
 
-2. **Uniqueness check**: neither `$CONTEXT_ROOT/changes/<change-id>/` nor `$CONTEXT_ROOT/archive/<change-id>/` may already exist.
+2. **Uniqueness check**: the change-id must not be in use by an active or an archived change. `/sdd-archive` prefixes archived folders with the change's `created` date, so match that full prefix — a looser `*-<change-id>` would make `login` collide with an archived `oauth-login`:
 
-   - On collision, print: `error: change "<id>" already exists at <path>. Pick a different change-id or work inside the existing folder.` and STOP.
+   ```bash
+   find "$CONTEXT_ROOT/changes" "$CONTEXT_ROOT/archive" -mindepth 1 -maxdepth 1 -type d \
+     \( -path "$CONTEXT_ROOT/changes/<change-id>" -o -path "$CONTEXT_ROOT/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-<change-id>" \) 2>/dev/null
+   ```
 
-3. **`$CONTEXT_ROOT/changes/` parent exists**: if missing, print `error: $CONTEXT_ROOT/changes/ not found — is this repo set up for the SDD context structure?` and STOP. (Do NOT auto-create the parent; that's a sign the repo isn't ready.)
+   Any output is a collision. Either parent folder may be missing (both are created lazily); a missing folder holds no collisions.
+
+   - On collision, print: `error: change "<id>" already exists at <path>. Pick a different change-id or work inside the existing folder.` and STOP. If `<path>` is under `archive/`, print `error: change-id "<id>" was already used by the archived change at <path>. Pick a different change-id.` instead (archived folders are read-only).
 
 ## Creation
 
-1. Create directory `$CONTEXT_ROOT/changes/<change-id>/`.
+1. Create the folder: `mkdir -p "$CONTEXT_ROOT/changes/<change-id>"`. This also creates `changes/` when this is the first change in the root — `/sdd-init` leaves it to be created lazily.
 2. Derive the `<title>`:
    - If the intent string is empty, humanize the change-id: replace hyphens with spaces and capitalize the first letter (e.g., `multi-course-access` → `Multi course access`).
    - If the intent string is non-empty, write a concise human-readable title (≤ 80 chars, sentence case, no trailing period) that captures what the change is about. The intent is _guidance_, not a literal — feel free to rephrase. Don't dump a paragraph into the title.
@@ -100,7 +105,7 @@ app: <app>   # legacy roots only — omit this line entirely for flat roots
 
 `<YYYY-MM-DD>` is today's date (use `date +%Y-%m-%d`).
 
-See `docs/reference/change-md.md` for the full schema reference (allowed status values, transitions, what is intentionally NOT in `change.md`).
+`status` moves through `new` → `preparing` (frame/research) → `planned` → `plan_reviewed` → `implementing` → `implemented` → `impl_reviewed` → `archived`; later skills write those values, and optional steps may be skipped. See `../sdd-run/references/verification-freshness.md` for what the implementation and review statuses mean and the verification fields a full review adds.
 
 ## Next-step suggestion
 
@@ -138,4 +143,4 @@ If no clipboard tool is available (`pbcopy`, `clip.exe`, `xclip`, `Set-Clipboard
 - Does not write `frame.md`, `research.md`, `plan.md`, or any other artifact — those come from their respective skills.
 - Does not write to any state-file sidecar; the `## Progress` section in `plan.md` is the single source of truth for execution state.
 - Does not enforce status transitions — `change.md` is record-only.
-- Does not create the `$CONTEXT_ROOT/changes/` parent directory; if it's missing, the repo isn't bootstrapped for this structure and the user should resolve that first.
+- Does not create a context root. If none is discovered, it offers `/sdd-init` (see "Initial Response"); only the `changes/` folder inside a resolved root is created on demand.

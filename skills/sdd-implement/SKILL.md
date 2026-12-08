@@ -5,7 +5,7 @@ description: Implement technical plans from CONTEXT_ROOT/changes/<change-id>/pla
 
 # Implement Plan
 
-You are tasked with implementing an approved technical plan from `$CONTEXT_ROOT/changes/<change-id>/plan.md` (legacy: `context/<app>/changes/<change-id>/plan.md`). These plans contain phases with specific changes and a canonical `## Progress` section at the bottom that drives execution state (see `references/progress-format.md`).
+You are tasked with implementing an approved technical plan from `$CONTEXT_ROOT/changes/<change-id>/plan.md` (legacy: `context/<app>/changes/<change-id>/plan.md`). These plans contain phases with specific changes and a canonical `## Progress` section at the bottom that drives execution state (see `../sdd-plan/references/progress-format.md`).
 
 This skill operates under the `CONTEXT_ROOT` handed to it (the resolved base) — it does not run its own discovery. `app:` may be absent for flat roots; do not require it.
 
@@ -239,7 +239,7 @@ do not check off items in the manual testing steps until confirmed by the user.
 
 ## State Tracking
 
-**The `## Progress` section in `plan.md` is the single source of truth.** No state file. No comment markers. See `references/progress-format.md` for the format contract.
+**The `## Progress` section in `plan.md` is the single source of truth.** No state file. No comment markers. See `../sdd-plan/references/progress-format.md` for the format contract.
 
 ### After each step
 

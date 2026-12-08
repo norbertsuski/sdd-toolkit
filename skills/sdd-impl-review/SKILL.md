@@ -37,16 +37,18 @@ Create a task named "Implementation Review" with active form "Loading context"
 
 1. **Read the plan file fully** — no limit/offset.
 2. **Read `$CONTEXT_ROOT/foundation/lessons.md` (legacy: `context/<app>/foundation/lessons.md`) if present** and use accepted rules as priors when scanning for findings — a deviation that violates a known recurring rule is a stronger signal than a generic style nit.
-3. **Read the canonical state from the plan's `## Progress` section** (see `references/progress-format.md`): completion = `count([x]) / count([ ] + [x])`; current phase = phase containing the first `- [ ]` (or last phase if all done). Also read sibling `change.md` for `status` and `updated`.
+3. **Read the canonical state from the plan's `## Progress` section** (see `../sdd-plan/references/progress-format.md`): completion = `count([x]) / count([ ] + [x])`; current phase = phase containing the first `- [ ]` (or last phase if all done). Also read sibling `change.md` for `status` and `updated`.
 4. **Scope**: specific phase requested → that phase only; else all phases whose Progress checkboxes are fully `[x]` (i.e., completed phases).
 5. **Extract** from phases under review: file paths from "Changes Required", architectural decisions, success criteria (Automated/Manual bullets in Phase blocks + their `[ ]`/`[x]` mirror in Progress), and the "What We're NOT Doing" list (scope guardrails).
 6. **Git scope detection** — what actually changed:
    ```bash
-   PLAN_DATE="<YYYY-MM-DD from filename>"
-   git log --oneline --after="${PLAN_DATE}" -- .
-   git diff --name-only $(git log --reverse --after="${PLAN_DATE}" --format="%H" | head -1)^..HEAD 2>/dev/null
+   # change.md's `created` date; the explicit 00:00 matters — git reads a bare date as "that day at the current time"
+   CHANGE_DATE=$(awk '/^created:/ {print $2; exit}' "$CONTEXT_ROOT/changes/<change-id>/change.md")
+   git log --oneline --since="${CHANGE_DATE} 00:00" -- .
+   FIRST=$(git log --reverse --since="${CHANGE_DATE} 00:00" --format="%H" | head -1)
+   git diff --name-only "${FIRST}^..HEAD" 2>/dev/null
    ```
-   If the range can't be cleanly determined, fall back to commits whose messages reference the plan/feature.
+   If `created` is missing or not `YYYY-MM-DD`, skip these commands. In that case, or if the range can't be cleanly determined, fall back to commits whose messages reference the plan/feature.
 
 Compare changed-file list against plan-file list:
 

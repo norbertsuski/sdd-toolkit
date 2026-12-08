@@ -37,7 +37,7 @@ For each row (`ID`, `Change ID`, `Prerequisites`, `Status`), combine the roadmap
 | Derived state | Signals |
 |---|---|
 | **done** | row `Status` is `done` (`/sdd-archive` is the sole writer of that flip) |
-| **archived-drift** | an `archive/*-<change-id>` folder exists but the row is not `done` — the change was archived without the roadmap close landing (hand-archived, or the Change ID didn't match at archive time). Report it; attended runs may offer to fix the row by hand; never auto-edit |
+| **archived-drift** | an archive folder named exactly `archive/<YYYY-MM-DD>-<change-id>` exists (any date; a longer id ending in `-<change-id>` is a different change) but the row is not `done` — the change was archived without the roadmap close landing (hand-archived, or the Change ID didn't match at archive time). Report it; attended runs may offer to fix the row by hand; never auto-edit |
 | **in-flight** | `changes/<change-id>/` exists. **First require every Automated Progress row complete**; if any is pending, state is **in-progress**, regardless of phase review. With Automated work complete: **awaiting-closeout** = current positive snapshot; **awaiting-merge** = latest closeout event is `MR_HANDOFF_REQUESTED` without later `INTEGRATION_CONFIRMED`, or live MR is open; **needs-triage** = current REJECTED, or NEEDS ATTENTION with pending decisions; **in-progress** = absent/stale/ambiguous snapshot |
 | **blocked** | any `Unknowns` entry with `Block: yes`, or a non-`—` `Blockers` entry, in the item body — regardless of the row's `Status` label (generation-time labels go stale; the body is re-read) |
 | **executable** | every Prerequisite is **satisfied** (below) and the item is not blocked |
