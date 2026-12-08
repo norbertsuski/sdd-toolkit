@@ -14,3 +14,4 @@ prd_version: 1
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
 | S-01 | send-invoices | send an invoice | — | FR-001 | ready |
+| S-02 | export-data | export invoices | — | FR-002 | done |

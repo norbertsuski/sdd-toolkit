@@ -6,9 +6,10 @@ Source repo of the **sdd-skills** Claude Code plugin (Spec-Driven Development: i
 
 - `.claude-plugin/plugin.json` — plugin manifest (name `sdd-skills`, `version`).
 - `.claude-plugin/marketplace.json` — marketplace `sdd-toolkit`; one plugin with `source: "./"` (repo root is the plugin).
-- `skills/sdd-*/SKILL.md` — one folder per skill (29 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`).
-- `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh` — the only automated checks.
-- `.github/workflows/validate.yml` — CI; runs exactly those two scripts on push to `main` and on PRs.
+- `skills/sdd-*/SKILL.md` — one folder per skill (29 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
+- `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
+- `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
+- `.github/workflows/validate.yml` — CI; runs exactly those three scripts on push to `main` and on PRs.
 - No `tests/` dir, no package.json, no Makefile. `.claude/` is gitignored.
 
 ## Validate (run before every commit)
@@ -16,9 +17,10 @@ Source repo of the **sdd-skills** Claude Code plugin (Spec-Driven Development: i
 ```
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
+python3 scripts/validate-tracing-samples.py
 ```
 
-Both must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with `claude --plugin-dir /path/to/sdd-toolkit`.
+All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with `claude --plugin-dir /path/to/sdd-toolkit`.
 
 ## Writing skills
 
@@ -36,6 +38,7 @@ Both must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with 
 2. Changing orchestration wording: the validator greps for exact phrases (e.g. "Agent Factory for a Single Change", "sole writer", "ends the session awaiting merge", "FACTORY RESULT"). Rewording them breaks CI; update the script in the same change.
 3. New roadmap-state/eval behaviour -> add a case row to `skills/sdd-project-run/references/eval-cases.md` (IDs like `PS-01`, `MR-02`) and, if the transition is deterministic, to `validate-orchestration-evals.sh`.
 4. Starter changes: registry `cmd_template` must match its `cwd_strategy` and have a row in `sdd-bootstrapper/references/scaffold-merge.md`.
+5. Tracing rule changes: update the contract (`skills/sdd-shape/references/requirement-tracing.md`), the samples in `fixtures/tracing/` and `scripts/validate-tracing-samples.py` together. Write expected results by hand from the contract, never from the script's output.
 
 ## Versioning and release
 

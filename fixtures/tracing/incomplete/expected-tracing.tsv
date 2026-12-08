@@ -24,3 +24,4 @@ error	roadmap-gap	foundation/shop/roadmap.md	FR-003
 error	roadmap-gap	foundation/shop/roadmap.md	US-03
 info	change-no-behaviour	changes/speed-up-pages/change.md	-
 info	item-not-started	foundation/stock/roadmap.md	S-01
+warning	priority-missing	foundation/shop/prd.md	FR-003

@@ -15,6 +15,7 @@
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
 | P1 Write the format contract | inline | deep | inherited / inherited | done | 0 | a53e650 |
+| P2 Build the sample folders | inline | deep | inherited / inherited | done | 0 | e3a2818 |
 
 ### Execution profile decisions
 

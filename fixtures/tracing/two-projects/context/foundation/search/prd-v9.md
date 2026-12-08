@@ -1,6 +1,6 @@
 ---
 project: 'Search'
-version: 1
+version: 9
 status: draft
 created: 2026-03-11
 context_type: greenfield
@@ -10,4 +10,4 @@ context_type: greenfield
 
 ## Functional Requirements
 
-- FR-001: User can filter results by date. Priority: nice-to-have
+- FR-001: User can filter results by date. Priority: must-have

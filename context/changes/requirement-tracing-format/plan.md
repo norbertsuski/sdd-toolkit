@@ -376,23 +376,23 @@ None. The samples are a few small text files.
 
 #### Automated
 
-- [x] 2.1 No real marker is committed with the samples or skills
-- [x] 2.2 Every sample has a marker and an expected result
-- [x] 2.3 Structure checks pass
+- [x] 2.1 No real marker is committed with the samples or skills — e3a2818
+- [x] 2.2 Every sample has a marker and an expected result — e3a2818
+- [x] 2.3 Structure checks pass — e3a2818
 
 #### Manual
 
-- [x] 2.4 The maintainer works out the `incomplete` and `upgraded-complete` results from the contract alone and gets the recorded answers
+- [x] 2.4 The maintainer works out the `incomplete` and `upgraded-complete` results from the contract alone and gets the recorded answers — e3a2818
 
 ### Phase 3: Check the samples in CI
 
 #### Automated
 
-- [ ] 3.1 Every sample matches its expected result
-- [ ] 3.2 Structure checks pass
-- [ ] 3.3 Orchestration checks pass
-- [ ] 3.4 The checker fails when a `**Covers**:` line is removed from a temporary copy of the repo's `upgraded-complete` sample
-- [ ] 3.5 The checker reports `pass` for a temporary copy of this repo's `context/` that opts in with `tracing_since: 2026-12-08`
+- [x] 3.1 Every sample matches its expected result
+- [x] 3.2 Structure checks pass
+- [x] 3.3 Orchestration checks pass
+- [x] 3.4 The checker fails when a `**Covers**:` line is removed from a temporary copy of the repo's `upgraded-complete` sample
+- [x] 3.5 The checker reports `pass` for a temporary copy of this repo's `context/` that opts in with `tracing_since: 2026-12-08`
 
 #### Manual
 

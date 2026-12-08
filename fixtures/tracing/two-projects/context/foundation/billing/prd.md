@@ -11,3 +11,4 @@ context_type: greenfield
 ## Functional Requirements
 
 - FR-001: User can send an invoice. Priority: must-have
+- FR-002: User can export invoices. Priority: must-have

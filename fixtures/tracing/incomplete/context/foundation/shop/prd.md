@@ -32,7 +32,7 @@ context_type: greenfield
 
 - FR-001: User can browse products. Priority: must-have
 - FR-002: User can sort products by price. Priority: must-have
-- FR-003: User can cancel an order. Priority: must-have
+- FR-003: User can cancel an order.
 - FR-004: User can pay by card. Priority: must-have
 - FR-004: User can pay by bank transfer. Priority: must-have
 - FR-005: User can track an order. Priority: must-have
