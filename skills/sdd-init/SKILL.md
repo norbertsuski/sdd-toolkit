@@ -35,6 +35,7 @@ Artifacts produced by the `/sdd-*` skills live here, in a flat layout:
     context/
     ├── foundation/         # cross-change living docs
     │   └── <project-slug>/ # shape-notes.md, prd.md, roadmap.md per project/feature
+    ├── estimates/          # /sdd-estimate results for requests not yet approved
     ├── changes/            # in-flight changes (<change-id>/: change.md, plan.md, …)
     └── archive/            # completed changes, moved here on archive
 
@@ -49,12 +50,14 @@ of this skill (a per-workspace subfolder under `context/`, no `layout:` key)
 remain readable — the entry skills still resolve the workspace subfolder and
 operate on them as before.
 
-## The three kinds
+## The four kinds
 
 - **foundation/** — cross-change living documents (product requirements, roadmap,
   tech-stack, glossary, lessons). Edit-in-place; when a doc is fully superseded, move it to
   `foundation/archive/YYYY-MM-DD-<doc>.md`. Shape/PRD/roadmap outputs are grouped per
   project/feature in a `<project-slug>/` subfolder.
+- **estimates/** — one file per request sized by `/sdd-estimate`, before anyone decided to build
+  it, plus `calibration.md` with how long finished work really took.
 - **changes/** — in-flight changes, one folder per change at `changes/<change-id>/`,
   identified by a `change.md` identity file. Holds research, frame, plan, reviews. Created
   via `/sdd-plan` (or `/sdd-new`).

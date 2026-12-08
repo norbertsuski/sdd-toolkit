@@ -66,6 +66,11 @@ For a discovered root `R`:
   or to enumerate roots for a status report. This is consistent with the algorithm: the
   "never re-run discovery" rule applies only to skills handed a root by a write-entry
   skill within the same run.
+- `/sdd-estimate` is a standalone entry point that writes only under
+  `CONTEXT_ROOT/estimates/`. It runs this algorithm with two differences, because it
+  answers a quick question: exactly one root found → use it without asking and name it
+  in the result; none found → continue without a root and answer in chat, instead of
+  requiring `/sdd-init`.
 - `audience` is a per-operator preference in `$CONTEXT_ROOT/.sdd.local.yml` (gitignored); see
   `plain-mode.md`. The committed `.sdd.yml` holds `layout:` only.
 

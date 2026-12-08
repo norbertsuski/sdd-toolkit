@@ -262,7 +262,41 @@ while IFS=$'\t' read -r id tpl; do
 done <<<"$templates"
 ok "every cmd_template matches its cwd_strategy contract and is documented in scaffold-merge.md"
 
-# --- 13. CI runs this validator -----------------------------------------
+# --- 13. sdd-estimate totals are computed, reproducible and guarded ------
+ROLLUP=skills/sdd-estimate/rollup-estimate.sh
+EXAMPLE=skills/sdd-estimate/references/example-estimate.md
+totals=$(bash "$ROLLUP" "$EXAMPLE" 2>/dev/null) \
+  || err "rollup-estimate.sh rejects its own example"
+documented=$(awk '/^## /{on=($0=="## Calculation");next} on && /^\|/' "$EXAMPLE")
+[[ -n "$totals" && "$totals" == "$documented" ]] \
+  && ok "example estimate carries exactly the totals the script computes" \
+  || err "$EXAMPLE ## Calculation differs from the rollup-estimate.sh output"
+rollup_rejects() {  # <what> <sed expression that breaks the example>
+  local broken; broken=$(mktemp)
+  sed "$2" "$EXAMPLE" > "$broken"
+  if cmp -s "$broken" "$EXAMPLE"; then
+    err "rollup check '$1' no longer alters the example (update the sed expression)"
+  elif bash "$ROLLUP" "$broken" >/dev/null 2>&1; then
+    err "rollup-estimate.sh accepts $1"
+  fi
+  rm -f "$broken"
+}
+rollup_rejects "a low-confidence item with a narrow range" 's/| 3 | 5 | 10 | low |/| 3 | 5 | 6 | low |/'
+rollup_rejects "a medium-confidence item with a narrow range" 's/| 1.5 | 2 | 4 | medium |/| 1.5 | 2 | 2.5 | medium |/'
+rollup_rejects "Best above Likely" 's/| 2 | 3 | 4.5 | high |/| 4 | 3 | 4.5 | high |/'
+rollup_rejects "a platform without capacity" '/^| mobile | 1 | 3.5 |$/d'
+rollup_rejects "a duplicate item ID" 's/^| W7 |/| W6 |/'
+rollup_rejects "a renamed work item column" 's/| Best | Likely | Worst |/| Min | Likely | Worst |/'
+bash "$ROLLUP" "$EXAMPLE" --without W99 >/dev/null 2>&1 \
+  && err "rollup-estimate.sh --without accepts an unknown item"
+[[ "$(bash "$ROLLUP" "$EXAMPLE" --without W9,W10 2>/dev/null)" != *"| mobile |"* ]] \
+  || err "rollup-estimate.sh --without does not leave out the named items"
+ok "rollup-estimate.sh rejects inconsistent estimates and honours --without"
+grep -q "estimates/<slug>.md" skills/sdd-plan/SKILL.md \
+  && ok "sdd-plan recognises an estimate as an upstream artifact" \
+  || err "sdd-plan does not recognise estimates/<slug>.md"
+
+# --- 14. CI runs this validator -----------------------------------------
 CI_FILE=.github/workflows/validate.yml
 [[ -f "$CI_FILE" ]] \
   && grep -qF "run: bash scripts/validate-structure.sh" "$CI_FILE" \
