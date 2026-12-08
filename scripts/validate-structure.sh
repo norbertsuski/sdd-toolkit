@@ -103,16 +103,30 @@ do
 done
 ok "sdd-project-run reference files present"
 
-# --- 8. relative cross-skill links in orchestration skills resolve ------
-for skill in sdd-run sdd-project-run; do
-  while IFS= read -r link; do
-    target="skills/$skill/$link"
-    # normalize ../ segments via cd
-    resolved=$(cd "skills/$skill" 2>/dev/null && cd "$(dirname "$link")" 2>/dev/null && pwd)/$(basename "$link")
-    [[ -f "$resolved" ]] || err "$skill/SKILL.md dangling relative link: $link"
-  done < <(grep -oE '(\.\./|references/)[A-Za-z0-9/._-]+\.md' "skills/$skill/SKILL.md" | sort -u)
-done
-ok "relative .md links in sdd-run and sdd-project-run resolve"
+# --- 8. skill-to-skill file references resolve in every skill ------------
+# Covers SKILL.md and references/*.md. Whole path tokens are extracted, so a
+# user-repo path ($CONTEXT_ROOT/..., context/..., docs/...) is never mistaken
+# for a bundled file; only these forms are checked:
+#   ../x, ./x, references/x      relative to the file itself or its skill folder
+#   sdd-name/x, skills/sdd-name/x  a named file of another skill
+links=0
+while IFS= read -r file; do
+  skill_dir=$(cut -d/ -f1-2 <<<"$file")
+  while IFS=: read -r line link; do
+    case "$link" in
+      *[\<\>\*{}\$]*) continue ;;  # placeholder or glob, not a concrete file
+      ../*|./*|references/*)
+        links=$((links + 1))
+        [[ -f "$(dirname "$file")/$link" || -f "$skill_dir/$link" ]] \
+          || err "$file:$line dangling link: $link" ;;
+      skills/sdd-*|sdd-*/*)
+        links=$((links + 1))
+        [[ -f "skills/${link#skills/}" ]] || err "$file:$line dangling link: $link" ;;
+    esac
+  done < <(grep -noE '[A-Za-z0-9_.$<>{}*/-]+\.(md|yaml|yml|sh|json)' "$file")
+done < <(find skills -type f -name '*.md' | sort)
+[[ $links -gt 0 ]] || err "link check found no links to check (pattern broken?)"
+ok "$links skill file references checked across all skills"
 
 # --- 9. hardening invariants remain explicit ----------------------------
 grep -q "ends the session awaiting merge" skills/sdd-project-run/SKILL.md \

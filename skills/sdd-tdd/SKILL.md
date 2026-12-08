@@ -60,7 +60,7 @@ You can list active changes with: `ls "$CONTEXT_ROOT/changes/"`
 Tip: the plan should already be reviewed and approved — this skill implements it, it doesn't write it.
 ```
 
-2. **Read the plan completely** — every phase, every Changes Required block, every Success Criteria item. Never use limit/offset; you need full context. The `## Progress` section at the bottom is **authoritative for execution state** — checkmarks (`- [x]`) live ONLY there (see `references/progress-format.md`). Phase blocks carry plain `- ` bullets, no checkboxes.
+2. **Read the plan completely** — every phase, every Changes Required block, every Success Criteria item. Never use limit/offset; you need full context. The `## Progress` section at the bottom is **authoritative for execution state** — checkmarks (`- [x]`) live ONLY there (see `../sdd-plan/references/progress-format.md`). Phase blocks carry plain `- ` bullets, no checkboxes.
 
 3. **Read `$CONTEXT_ROOT/foundation/lessons.md`** if present and internalize each entry before starting any phase — these are the team's accepted recurring rules and must shape every implementation choice in this run.
 
@@ -260,7 +260,7 @@ If told to run multiple phases consecutively, skip this question between phases.
 
 ## State tracking
 
-**The `## Progress` section in `plan.md` is the single source of truth** — no state file, no comment markers (see `references/progress-format.md`). This skill mutates Progress exactly like `/sdd-implement`: flip `[ ]` → `[x]` per step as it lands; append the closing commit's SHA to every row that flipped, in one shot at phase end. Mid-phase, completed rows sit `[x]` without a SHA — a valid intermediate state. Because both skills write the same section identically, a change can be driven by either or both, in any order.
+**The `## Progress` section in `plan.md` is the single source of truth** — no state file, no comment markers (see `../sdd-plan/references/progress-format.md`). This skill mutates Progress exactly like `/sdd-implement`: flip `[ ]` → `[x]` per step as it lands; append the closing commit's SHA to every row that flipped, in one shot at phase end. Mid-phase, completed rows sit `[x]` without a SHA — a valid intermediate state. Because both skills write the same section identically, a change can be driven by either or both, in any order.
 
 **"Where am I?" is derived, not stored:** the first `- [ ]` line is the next step; its enclosing `### Phase N:` is the current phase; completion is `count([x]) / count([ ] + [x])`.
 

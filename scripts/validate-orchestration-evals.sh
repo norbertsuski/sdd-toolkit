@@ -1,17 +1,47 @@
 #!/usr/bin/env bash
-# Deterministic reference cases for the orchestration state transitions.
+# Deterministic reference cases for the orchestration state transitions, each
+# tied to the contract clause it encodes.
+#
+# A case passes only when BOTH hold:
+#   1. the reference function below returns the expected decision, and
+#   2. every clause listed with the case still appears, word for word, in the
+#      skill contract it names.
+# Removing or rewording a covered rule therefore fails here. When that happens,
+# re-check the function and expected value against the new rule, then update the
+# clause; never just paste the new wording in.
+#
+# What this does NOT prove: that an agent following the skills makes these
+# decisions, or that a contradicting rule was not added elsewhere. The functions
+# are a hand-written model of the prose. Agent behaviour is described by the
+# prompt fixtures in skills/sdd-project-run/references/eval-cases.md, which
+# nothing runs automatically.
 
 set -u
+cd "$(dirname "$0")/.." || exit 1
+
+STATE=skills/sdd-project-run/references/project-state.md
+PROJECT_RUN=skills/sdd-project-run/SKILL.md
+FRESHNESS=skills/sdd-run/references/verification-freshness.md
+PROFILES=skills/sdd-run/references/execution-profiles.md
 
 fail=0
-assert_eq() {
-  local id="$1" expected="$2" actual="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    echo "  ok: $id -> $actual"
-  else
-    echo "FAIL: $id expected '$expected', got '$actual'"
-    fail=1
+# check <id> <expected> <actual> <contract file> <clause> [<clause>...]
+check() {
+  local id="$1" expected="$2" actual="$3" contract="${4:-}" clause bad=0
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL: $id expected '$expected', got '$actual'"; bad=1
   fi
+  if [[ $# -lt 5 ]]; then
+    echo "FAIL: $id names no contract clause"; bad=1
+  else
+    shift 4
+    for clause in "$@"; do
+      if [[ -z "$clause" ]] || ! grep -qF -- "$clause" "$contract"; then
+        echo "FAIL: $id rule changed or missing in $contract: '$clause'"; bad=1
+      fi
+    done
+  fi
+  if [[ $bad -eq 0 ]]; then echo "  ok: $id -> $actual"; else fail=1; fi
 }
 
 derive_change_state() {
@@ -100,40 +130,80 @@ impact_is_resolved() {
     && echo resolved || echo unresolved
 }
 
-echo "orchestration evals"
+echo "orchestration evals (reference model + contract clauses; no agent is run)"
 
-assert_eq VF-pending in-progress "$(derive_change_state no impl_reviewed current APPROVED no none)"
-assert_eq VF-stale-review in-progress "$(derive_change_state yes implemented stale APPROVED no none)"
-assert_eq VF-current-approved awaiting-closeout "$(derive_change_state yes impl_reviewed current APPROVED no none)"
-assert_eq VF-current-rejected needs-triage "$(derive_change_state yes impl_reviewed current REJECTED yes none)"
-assert_eq VF-source-exact current "$(source_is_current factory-log:run-2 factory-log:run-2 match)"
-assert_eq VF-old-file-cannot-win stale "$(source_is_current factory-log:run-2 review:reviews/impl-review.md match)"
-assert_eq VF-fingerprint-mismatch stale "$(source_is_current factory-log:run-2 factory-log:run-2 mismatch)"
-assert_eq MR-open-awaiting awaiting-merge "$(derive_change_state yes impl_reviewed current APPROVED no open)"
+# --- verification freshness and change state -----------------------------
+check VF-pending in-progress "$(derive_change_state no impl_reviewed current APPROVED no none)" "$STATE" \
+  '**First require every Automated Progress row complete**; if any is pending, state is **in-progress**'
+check VF-stale-review in-progress "$(derive_change_state yes implemented stale APPROVED no none)" "$STATE" \
+  'Current evidence requires: all Automated rows complete; status `impl_reviewed`;' \
+  '**in-progress** = absent/stale/ambiguous snapshot'
+check VF-current-approved awaiting-closeout "$(derive_change_state yes impl_reviewed current APPROVED no none)" "$STATE" \
+  '**awaiting-closeout** = current positive snapshot' \
+  '- **positive** — `APPROVED`,'
+check VF-current-rejected needs-triage "$(derive_change_state yes impl_reviewed current REJECTED yes none)" "$STATE" \
+  '**needs-triage** = current REJECTED, or NEEDS ATTENTION with pending decisions'
+check VF-source-exact current "$(source_is_current factory-log:run-2 factory-log:run-2 match)" "$FRESHNESS" \
+  '`verified_source` selects exactly one evidence record'
+check VF-old-file-cannot-win stale "$(source_is_current factory-log:run-2 review:reviews/impl-review.md match)" "$FRESHNESS" \
+  'readers never choose between an old review file and a newer factory log by precedence or mtime'
+check VF-fingerprint-mismatch stale "$(source_is_current factory-log:run-2 factory-log:run-2 mismatch)" "$FRESHNESS" \
+  'A mismatch, missing selected source, verdict mismatch, missing snapshot field, pending Automated row, or dirty verification-scope path means **stale**'
+check MR-open-awaiting awaiting-merge "$(derive_change_state yes impl_reviewed current APPROVED no open)" "$STATE" \
+  '**awaiting-merge** = latest closeout event is `MR_HANDOFF_REQUESTED` without later `INTEGRATION_CONFIRMED`, or live MR is open'
 
-assert_eq IM-completed CHANGE_COMPLETED "$(primary_event completed none APPROVED)"
-assert_eq IM-completed-impact-primary-unchanged CHANGE_COMPLETED "$(primary_event completed none APPROVED)"
-assert_eq IM-structural SPEC_MISMATCH "$(primary_event stopped structural-mismatch none)"
-assert_eq IM-exact-ack resolved "$(impact_is_resolved A 2 roadmap A 2 roadmap)"
-assert_eq IM-old-run-ack unresolved "$(impact_is_resolved A 2 roadmap A 1 roadmap)"
-assert_eq IM-other-change-ack unresolved "$(impact_is_resolved A 2 roadmap B 2 roadmap)"
+# --- outcome and impact axes ---------------------------------------------
+check IM-completed CHANGE_COMPLETED "$(primary_event completed none APPROVED)" "$STATE" \
+  '| **CHANGE_COMPLETED** | `Outcome: completed` + `Verification: APPROVED`,'
+check IM-completed-impact-primary-unchanged CHANGE_COMPLETED "$(primary_event completed none APPROVED)" "$STATE" \
+  '`ROADMAP_IMPACT` is deliberately not a primary event because impact and outcome are not mutually exclusive'
+check IM-structural SPEC_MISMATCH "$(primary_event stopped structural-mismatch none)" "$STATE" \
+  '| **SPEC_MISMATCH** | `stopped` + `structural-mismatch` |'
+check IM-exact-ack resolved "$(impact_is_resolved A 2 roadmap A 2 roadmap)" "$STATE" \
+  'An impact is resolved only when a later project-log line explicitly names the same `<change-id>`, factory `Run <K>`, impact value(s), and re-evaluation decision'
+check IM-old-run-ack unresolved "$(impact_is_resolved A 2 roadmap A 1 roadmap)" "$STATE" \
+  'an acknowledgement for an earlier run cannot clear a later impact from the same change'
+check IM-other-change-ack unresolved "$(impact_is_resolved A 2 roadmap B 2 roadmap)" "$STATE" \
+  'an acknowledgement for change B cannot clear change A'
 
-assert_eq RP-mechanical light "$(profile_for mechanical)"
-assert_eq RP-migration deep "$(profile_for migration)"
-assert_eq RP-auth critical "$(profile_for auth)"
-assert_eq RP-direct-light-carrier profiled-executor "$(carrier_for yes supported yes)"
-assert_eq RP-no-model inline-advisory "$(carrier_for no supported yes)"
-assert_eq RP-model-only-effort host-default "$(effort_resolution no low)"
-assert_eq RP-effort-override low "$(effort_resolution yes low)"
-assert_eq RP-critical-review-floor critical "$(review_floor critical light)"
-assert_eq RP-deterministic-retry-same light "$(retry_profile light no no)"
-assert_eq RP-evidence-escalation standard "$(retry_profile light yes no)"
-assert_eq RP-deep-no-critical deep "$(retry_profile deep yes no)"
+# --- resource-aware routing ----------------------------------------------
+check RP-mechanical light "$(profile_for mechanical)" "$PROFILES" \
+  '**Light must be evidenced**: isolated/mechanical, exact pattern, small write scope, no API/schema/security/architecture consequence -> `light`'
+check RP-migration deep "$(profile_for migration)" "$PROFILES" \
+  '**Deep complexity wins next**: architecture or schema changes, migrations, multiple subsystems, novel integration, plan uncertainty, research, cross-cutting behavior, or broad blast radius -> at least `deep`'
+check RP-auth critical "$(profile_for auth)" "$PROFILES" \
+  '**Critical risk wins**: security/auth/permissions, destructive or irreversible data work, secrets, public compatibility guarantees, or a failure whose blast radius crosses trust boundaries -> `critical`'
+check RP-direct-light-carrier profiled-executor "$(carrier_for yes supported yes)" "$PROFILES" \
+  'when host model override is available and materially differs, dispatch a single profiled executor even for `single-agent`/single-phase work'
+check RP-no-model inline-advisory "$(carrier_for no supported yes)" "$PROFILES" \
+  'Otherwise record inherited/inline advisory honestly'
+check RP-model-only-effort host-default "$(effort_resolution no low)" "$PROFILES" \
+  'Does dispatch accept reasoning effort?' 'if not, record the host default'
+check RP-effort-override low "$(effort_resolution yes low)" "$PROFILES" \
+  'Does dispatch accept reasoning effort? If yes, pass `low` / `medium` / `high`'
+check RP-critical-review-floor critical "$(review_floor critical light)" "$PROFILES" \
+  "the final verification profile is at least the project profile's verification strength" \
+  'any `critical` signal -> `critical`/heightened review'
+check RP-deterministic-retry-same light "$(retry_profile light no no)" "$PROFILES" \
+  'deterministic failures with complete evidence may keep the same profile when more reasoning would not help'
+check RP-evidence-escalation standard "$(retry_profile light yes no)" "$PROFILES" \
+  '`light -> standard` and `standard -> deep` when a gate failure'
+check RP-deep-no-critical deep "$(retry_profile deep yes no)" "$PROFILES" \
+  '`deep -> critical` only when a critical-risk signal was discovered'
 
-assert_eq MR-synced-archive archive "$(archive_gate yes yes yes yes)"
-assert_eq MR-wrong-branch stop "$(archive_gate yes yes no yes)"
-assert_eq MR-dirty-target stop "$(archive_gate yes no yes yes)"
-assert_eq MR-unsynced-target stop "$(archive_gate yes yes yes no)"
+# --- archive closeout gate -----------------------------------------------
+check MR-synced-archive archive "$(archive_gate yes yes yes yes)" "$PROJECT_RUN" \
+  'require integration evidence, append `INTEGRATION_CONFIRMED`' \
+  'Only on that synchronized target branch run `/sdd-archive`'
+check MR-wrong-branch stop "$(archive_gate yes yes no yes)" "$PROJECT_RUN" \
+  'checkout the MR target/integration branch' \
+  'A dirty, diverged, wrong, or unverifiable target branch -> STOP'
+check MR-dirty-target stop "$(archive_gate yes no yes yes)" "$PROJECT_RUN" \
+  'then require: clean worktree/index' \
+  'A dirty, diverged, wrong, or unverifiable target branch -> STOP'
+check MR-unsynced-target stop "$(archive_gate yes yes yes no)" "$PROJECT_RUN" \
+  'fetch and fast-forward it to `origin/<target>`' \
+  'A dirty, diverged, wrong, or unverifiable target branch -> STOP'
 
 if [[ $fail -eq 0 ]]; then
   echo "validate-orchestration-evals: ALL CASES PASSED"

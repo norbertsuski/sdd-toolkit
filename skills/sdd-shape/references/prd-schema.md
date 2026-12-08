@@ -18,7 +18,7 @@ $CONTEXT_ROOT/foundation/<project-slug>/
 
 **Project slug** — derived deterministically from the `project` name: lowercase it, replace each run of non-alphanumeric characters with a single hyphen, and trim leading/trailing hyphens. Example: `"Brickworks Personalisations"` → `brickworks-personalisations`. The slug is fixed once the subfolder is created (Step 0.6 of `/sdd-shape`); refining the human-readable `project` name later does not rename the folder.
 
-Per-change artifacts live under the same root: `$CONTEXT_ROOT/changes/<change-id>/` (`change.md`, `plan.md`, research, frame, reviews). Completed changes archive to `$CONTEXT_ROOT/archive/<change-id>/`. (Legacy: `context/<app>/changes/<change-id>/` and `context/<app>/archive/<change-id>/`.)
+Per-change artifacts live under the same root: `$CONTEXT_ROOT/changes/<change-id>/` (`change.md`, `plan.md`, research, frame, reviews). Completed changes archive to `$CONTEXT_ROOT/archive/<created-date>-<change-id>/`. (Legacy: `context/<app>/changes/<change-id>/` and `context/<app>/archive/<created-date>-<change-id>/`.)
 
 `/sdd-shape` creates `$CONTEXT_ROOT/foundation/<project-slug>/` up front and writes `shape-notes.md` into it. `/sdd-prd` writes `prd.md` as a **sibling of its input** (the same subfolder the `shape-notes.md` lives in). Downstream skills that consume `prd.md` receive the subfolder path explicitly rather than assuming a fixed top-level location.
 

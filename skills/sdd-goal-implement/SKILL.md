@@ -14,7 +14,7 @@ description: >
 
 # Implement Plan Autonomously (under /goal)
 
-You are tasked with implementing an approved technical plan from `$CONTEXT_ROOT/changes/<change-id>/plan.md` (legacy: `context/changes/<change-id>/plan.md`) without human interaction. Plans contain phases with specific changes and a canonical `## Progress` section at the bottom that drives execution state (see `references/progress-format.md`). This skill is the autonomous sibling of `/sdd-implement`: it shares the same plan contracts — plan resolution, `## Progress` as single source of truth, touched-file tracking, Conventional-Commits protocol, `change.md` lifecycle — but every decision a human would make is replaced by an explicit automatic policy.
+You are tasked with implementing an approved technical plan from `$CONTEXT_ROOT/changes/<change-id>/plan.md` (legacy: `context/changes/<change-id>/plan.md`) without human interaction. Plans contain phases with specific changes and a canonical `## Progress` section at the bottom that drives execution state (see `../sdd-plan/references/progress-format.md`). This skill is the autonomous sibling of `/sdd-implement`: it shares the same plan contracts — plan resolution, `## Progress` as single source of truth, touched-file tracking, Conventional-Commits protocol, `change.md` lifecycle — but every decision a human would make is replaced by an explicit automatic policy.
 
 This skill operates under the `CONTEXT_ROOT` handed to it (the resolved base) — it does not run its own discovery. `app:` may be absent for flat roots; do not require it.
 

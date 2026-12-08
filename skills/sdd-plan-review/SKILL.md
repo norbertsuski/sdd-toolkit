@@ -37,7 +37,7 @@ Read the plan file fully. Also read the sibling `plan-brief.md` in the same chan
 - **Scope boundaries** — "What We're NOT Doing"
 - **Phases** — file paths, changes, dependencies
 - **Decisions** and **assumptions** (explicit and implicit)
-- **Progress section** — the canonical `## Progress` block at the bottom of the plan (see `references/progress-format.md`)
+- **Progress section** — the canonical `## Progress` block at the bottom of the plan (see `../sdd-plan/references/progress-format.md`)
 
 Before any code verification, check the plan against itself. These three scans often catch the highest-value issues — problems the plan author discovered but didn't fully follow through on:
 
@@ -45,7 +45,7 @@ Before any code verification, check the plan against itself. These three scans o
 - **Promise gap**: every capability promised in Desired End State / Success Criteria / Migration Notes should have a backing phase. If success criteria say "rate limiting works" but no phase builds it, the implementer hits a gap mid-build.
 - **Contract breaks** (when the plan defines or uses API endpoints): trace data flow across endpoints — if step B needs a token/ID from step A, does A's response include it? Flag unresolved design decisions the implementer would have to guess at (which endpoint, which auth method, which storage for rate-limit state).
 - **Contract surfaces touched**: if `docs/reference/contract-surfaces.md` exists in the project, read it and extract the list of H2 headings as surface names. Run `grep -F` against the plan text with one `-e <surface name>` per heading. For each hit, read the relevant H2 section of `contract-surfaces.md` and verify (a) the plan accurately reports the current shape of the surface, and (b) any rename or schema change is flagged as breaking with a migration story for downstream consumers. If the file does not exist, skip this check silently — it's an opt-in convention self-bootstrapped on first use by `/sdd-contract` or `/sdd-impl-review`'s triage branch. The H2-derived grep list means: when a consumer adds a new surface to their file, the next plan-review picks it up automatically — no SKILL.md edit needed.
-- **Progress↔Phase consistency** (mechanical contract — see `references/progress-format.md`):
+- **Progress↔Phase consistency** (mechanical contract — see `../sdd-plan/references/progress-format.md`):
   - Exactly one `## Progress` heading at the bottom of plan.md.
   - Each `## Phase N: <name>` in the plan body has a matching `### Phase N: <name>` in Progress.
   - Every Success Criteria bullet (under `#### Automated Verification:` / `#### Manual Verification:`) in a Phase block has a matching `- [ ] N.M <title>` (or `- [x]`) in the corresponding Progress subsection.
