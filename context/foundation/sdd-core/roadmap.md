@@ -31,7 +31,7 @@ S-02 finds gaps in the plan; it does not prove that code was built. S-03 does th
 
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-01 | requirement-tracing-format | (foundation) one agreed format says how a `context/` folder opts in, how a change lists its requirements and how a plan shows coverage, with sample folders (old, upgraded and deliberately incomplete) and their expected results | — | FR-002, FR-004, FR-015, Constraints & Compatibility | ready |
+| F-01 | requirement-tracing-format | (foundation) one agreed format says how a `context/` folder opts in, how a change lists its requirements and how a plan shows coverage, with sample folders (old, upgraded and deliberately incomplete) and their expected results | — | FR-002, FR-004, FR-015, Constraints & Compatibility | done |
 | F-02 | cli-base | (foundation) an installable CLI runs offline on macOS and Linux, finds `context/` folders and is tested on every pull request to this repo | — | FR-010, FR-016, Quality requirements | ready |
 | F-03 | repeatable-agent-checks | (foundation) a scenario can be run against an agent a set number of times, with a pass count and saved results | — | FR-005, Success Criteria (Primary) | ready |
 | S-01 | trace-requirements-to-plan | opt a `context/` folder in to tracing, create a change that carries its roadmap slice's requirement IDs, and see which plan phase covers each one | F-01 | FR-002, FR-004, FR-015, FR-018 | proposed |
@@ -83,7 +83,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Everything that traces requirements reads this format, so a mistake here spreads. Settling it first, with old folders among the samples, protects existing projects.
-- **Status:** ready
+- **Status:** done
 
 ### F-02: CLI base
 
@@ -288,3 +288,5 @@ Copied from the PRD, where none is marked as blocking.
 - **Documenting a whole existing system up front** — Why parked: PRD §Non-Goals; specs grow one change at a time.
 
 ## Done
+
+- **F-01: (foundation) one agreed format says how a `context/` folder opts in, how a change lists its requirements and how a plan shows coverage, with sample folders (old, upgraded and deliberately incomplete) and their expected results** — Archived 2026-12-08 → `context/archive/2026-12-08-requirement-tracing-format/`. Lesson: —.
