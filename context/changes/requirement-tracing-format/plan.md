@@ -348,17 +348,18 @@ None. The samples are a few small text files.
 
 - `/sdd-roadmap` finds only `prd.md` when run without an argument, so it cannot clear a `roadmap-gap` caused by a newer `prd-vN.md`. S-01 makes it use the current PRD and checks the other skills that read only `prd.md`.
 - `/sdd-prd` offers to overwrite `prd.md` even when a newer `prd-vN.md` exists. Tracing reads only the newest version, so it would ignore the new text. S-01 fixes this offer.
+- `/sdd-roadmap` copies `prd_version` from the PRD's frontmatter, but tracing uses the number in the file name. After a hand edit of `version`, a new roadmap can't clear `roadmap-outdated`. S-01 makes `/sdd-roadmap` use the file name.
 - A `tracing_since` in the future exempts every change without requirements. S-01 writes the date itself, so nobody types it.
 - Done in v0.6.1: `/sdd-init` no longer adds `layout: flat` to the marker of a per-app folder.
 
 ## Changes After Review
 
-Two implementation reviews found nine and then seven gaps. All are fixed, with one commit for each review. Where this section and a phase above differ, this section counts.
+Three implementation reviews found nine, seven and five gaps. All are fixed, with one commit for each review. Where this section and a phase above differ, this section counts.
 
 - The contract now settles which change starts a shared roadmap item, when `project_slug` is wrong, what an untraced project can cause, and how to read unusual Markdown, YAML and tables.
-- There are 21 result codes instead of 20. The new one, `id-malformed`, reports a requirement that is in almost the right format, because it would otherwise be lost silently.
+- There are 21 result codes instead of 20. The new one, `id-malformed`, reports a requirement that is in almost the right format, because it would otherwise be lost silently. A line that only refers to a defined requirement is not reported.
 - There are 15 samples instead of 11. The new ones are `bad-version`, `bad-date`, `unusual-files` and `malformed-ids`, and several others have more cases.
-- The checker also requires a list of key sentences in the contract, and exits 2 for a file that isn't UTF-8.
+- The checker also requires a list of key sentences in the contract, and exits 2 for a file it can't read.
 
 ## References
 

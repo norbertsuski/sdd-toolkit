@@ -12,7 +12,7 @@ Roadmap items already list PRD references. `change.md` and `plan.md` have no fie
 
 ## Desired End State
 
-A maintainer building the CLI or updating a skill can read one contract, run against 11 sample folders and know whether their work is right. Folders that haven't opted in behave exactly as they do today.
+A maintainer building the CLI or updating a skill can read one contract, run against 15 sample folders and know whether their work is right. Folders that haven't opted in behave exactly as they do today.
 
 ## Key Decisions Made
 
@@ -36,7 +36,7 @@ A maintainer building the CLI or updating a skill can read one contract, run aga
 
 - The contract, `skills/sdd-shape/references/requirement-tracing.md`
 - Wording fixes in two documents that say `.sdd.yml` holds only `layout:`
-- 11 sample folders with expected results
+- 15 sample folders with expected results
 - The test-only checker, its CI step and the maintainer guide
 
 **Out of scope:**
@@ -49,7 +49,7 @@ A maintainer building the CLI or updating a skill can read one contract, run aga
 
 ## Architecture / Approach
 
-The contract defines the fields, the rules and 20 result codes. Each sample pairs a small `context/` folder with a plain-text expected result written by hand. The checker applies the rules to each sample and compares. The CLI will later run against the same samples, whatever language it uses.
+The contract defines the fields, the rules and 21 result codes. Each sample pairs a small `context/` folder with a plain-text expected result written by hand. The checker applies the rules to each sample and compares. The CLI will later run against the same samples, whatever language it uses.
 
 Samples store their marker as `sdd.yml`, without the dot. Otherwise every skill would offer them as real context folders.
 
@@ -58,7 +58,7 @@ Samples store their marker as `sdd.yml`, without the dot. Otherwise every skill 
 | Phase | What it delivers | Key risk |
 | --- | --- | --- |
 | 1. Write the format contract | The rules, and two corrected documents | An ambiguous rule spreads to every later slice |
-| 2. Build the sample folders | 11 samples with expected results | A wrong expected result, until Phase 3 checks it |
+| 2. Build the sample folders | 15 samples with expected results | A wrong expected result, until Phase 3 checks it |
 | 3. Check the samples in CI | The checker, its CI step and the maintainer guide | The checker turning into a second CLI |
 
 **Prerequisites:** an updated `main` (v0.5.1 is merged), with `CLAUDE.md` and `context/` committed before or with Phase 1.

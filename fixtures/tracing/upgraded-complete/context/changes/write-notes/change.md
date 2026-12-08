@@ -12,3 +12,5 @@ requirements: [FR-001, US-01]     # from roadmap item S-01
 ## Notes
 
 Roadmap item S-01.
+
+- FR-002 is left to S-02.

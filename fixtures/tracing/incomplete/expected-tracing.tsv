@@ -8,6 +8,7 @@ error	id-duplicate	foundation/shop/prd.md	FR-003
 error	id-duplicate	foundation/shop/prd.md	FR-004
 error	id-duplicate	foundation/shop/prd.md	US-02
 error	id-unknown	changes/browse-products/change.md	FR-098
+error	id-unknown	changes/loyalty-points/change.md	FR-097
 error	id-unknown	foundation/shop/roadmap.md	FR-099
 error	plan-gap	changes/browse-products/plan.md	FR-001
 error	plan-gap	changes/browse-products/plan.md	US-01
@@ -33,6 +34,7 @@ error	requirements-missing	changes/own-without-requirements/change.md	-
 error	roadmap-gap	foundation/shop/roadmap.md	FR-003
 error	roadmap-gap	foundation/shop/roadmap.md	US-03
 info	change-no-behaviour	changes/speed-up-pages/change.md	-
+info	change-not-planned	changes/loyalty-points/change.md	-
 info	item-not-started	foundation/stock/roadmap.md	S-01
 info	project-untraced	foundation/intranet/prd.md	-
 warning	priority-missing	foundation/shop/prd.md	FR-003

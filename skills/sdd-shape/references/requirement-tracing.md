@@ -82,12 +82,15 @@ none. Only the current PRD is read. Its version is the number in the file name, 
 - An FR with a missing or unknown priority counts as must-have.
 - When a file defines an ID more than once, the first definition counts.
 - A line that looks like a definition but doesn't have the exact format defines
-  nothing. Report it as `id-malformed`, so that a requirement is never lost silently:
+  nothing. Report it as `id-malformed`, so that the requirement isn't lost silently:
   - It is a list item or a heading that starts with `FR-` or `US-` and a digit, or any
     other line that starts with them and has a colon right after the ID.
   - To find the start, skip indentation, a checkbox or a tag in square brackets such as
     `[new]`, and backticks, asterisks, underscores and square brackets around the ID.
   - Examples are `- **FR-002**: `, `- [new] FR-002: `, `- FR-2: ` and `#### US-01: `.
+  - A line without `Priority:` is only a reference, and not malformed, when the same file
+    defines its ID in the exact format. An example is `- FR-002 is out of scope.`
+- Requirements in a table or a quote are not read, and not reported as malformed.
 
 **Untraced project.** A project is untraced when its current PRD has no FR line. A
 PRD directly in `foundation/` belongs to no project and is also untraced. An untraced
@@ -129,7 +132,8 @@ The frontmatter of `change.md` uses exactly one of these forms:
 - `own` and `none` list no PRD IDs. Every FR and US on the change's roadmap item is
   then a `change-gap`, so these forms pass only when the item has none.
 - With the form `own`, only FR lines are definitions, so `### US-01: ` under
-  `## Requirements` is `id-malformed`.
+  `## Requirements` is `id-malformed`. The rest of `change.md`, and a `change.md` with
+  another form, is never checked for malformed lines.
 - `own` IDs are never compared with a PRD or a roadmap. An `FR-001` under
   `## Requirements` and an `FR-001` in a PRD are different requirements.
 

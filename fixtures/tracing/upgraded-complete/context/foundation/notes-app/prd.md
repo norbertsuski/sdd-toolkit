@@ -36,3 +36,15 @@ Dropped before the first version:
 
 - FR-008: User can draw on a note. Priority: must-have
 -->
+
+## Success Criteria
+
+- US-01 works in 10 of 10 tries.
+
+## Non-Goals
+
+- FR-003 stays out of the first version.
+
+## Open Questions
+
+1. **FR-004 and guests**: can a guest open a shared note?

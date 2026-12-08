@@ -3,12 +3,14 @@
 # Implementation Review: Requirement Tracing Format
 
 - **Plan**: `context/changes/requirement-tracing-format/plan.md`
-- **Scope**: Full plan, 3 phases, up to commit `7a93801`
+- **Scope**: Full plan, 3 phases, up to commit `212a599`
 - **Date**: 2026-12-08
 - **Verdict**: NEEDS ATTENTION
-- **Findings**: 0 critical, 3 warnings, 4 observations
+- **Findings**: 0 critical, 1 warning, 4 observations
 
-Second full review, after the fixes for the first one (its report is in commit `7a93801`). Two new independent reviewers did not read the first report. One compared the work with the plan and worked out `incomplete`, `unusual-files`, `two-projects`, `upgraded-complete`, `prd-without-ids` and `drifted` from the contract. All six matched the recorded results. The other tested the contract, checker and samples. The cases below were reproduced.
+Third full review. The first two reports are in commits `7a93801` and `212a599`. Two new independent reviewers did not read them. One compared the work with the plan and worked out `malformed-ids`, `unusual-files`, `incomplete`, `upgraded-complete` and `two-projects` from the contract. All five matched the recorded results. The other tested the contract, checker and samples, and found no case where the checker breaks the contract. The cases below were reproduced, except the unreadable file in F3.
+
+The verdict is not APPROVED despite the single warning, because F1 makes ordinary, correct PRDs fail.
 
 ## Verdicts
 
@@ -16,7 +18,7 @@ Second full review, after the fixes for the first one (its report is in commit `
 | ------------------- | ------- |
 | Plan Adherence      | PASS    |
 | Scope Discipline    | PASS    |
-| Safety & Quality    | WARNING |
+| Safety & Quality    | PASS    |
 | Architecture        | WARNING |
 | Pattern Consistency | PASS    |
 | Success Criteria    | PASS    |
@@ -25,81 +27,56 @@ All automated criteria were run again and pass. Criterion 3.6 is manual and stil
 
 ## Findings
 
-### F1 — A requirement in almost the right format is silently ignored
+### F1 — A correct PRD fails when a list item starts with an ID it refers to
 
 - **Severity**: ⚠️ WARNING
 - **Impact**: 🔎 MEDIUM — real tradeoff; pause to reason through it
 - **Dimension**: Architecture
-- **Location**: contract "Projects, PRDs and roadmaps", `scripts/validate-tracing-samples.py` `FR_LINE`
-- **Detail**: `- **FR-002**: …`, `- [new] FR-002: …` and an indented `- FR-002: …` don't count as requirements, and nothing reports them. A must-have written that way can be missing everywhere and the result is still `pass`. `[new]` is this repo's own style for existing systems.
-- **Fix A ⭐ Recommended**: Add an error, `id-malformed`, for a list item or heading that starts with an FR or US ID but isn't in the exact format. It also applies to a PRD that is otherwise untraced.
-  - Strength: The author sees the problem, and the format stays strict and simple to read.
-  - Tradeoff: A 21st result code. A list item that only refers to an ID at its start has to be reworded.
-  - Confidence: HIGH — reproduced with three styles.
-  - Blind spot: How often people edit PRDs by hand in these styles.
-- **Fix B**: Accept the other styles as requirements.
-  - Strength: Nobody has to edit a PRD.
-  - Tradeoff: Every tool must support each style, and any style left out is still lost silently.
-  - Confidence: MEDIUM — the list of styles is open-ended.
-  - Blind spot: Indented list items are sometimes only notes.
-- **Decision**: FIXED via Fix A
-
-### F2 — Formatting around a Change ID in the roadmap turns off a check
-
-- **Severity**: ⚠️ WARNING
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
-- **Dimension**: Safety & Quality
-- **Location**: contract "Roadmap", `scripts/validate-tracing-samples.py` `roadmap_items`
-- **Detail**: With `` `do-a` `` instead of `do-a` in the table, the roadmap item no longer matches its change. A must-have that the change left out gives `pass` instead of `change-gap`.
-- **Fix**: Ignore backticks, bold, italics and links around the values in the `ID`, `Change ID` and `Status` columns. Add a sample.
+- **Location**: contract "Projects, PRDs and roadmaps", `scripts/validate-tracing-samples.py` `Definitions`
+- **Detail**: `- FR-002 is out of scope for the MVP.` is an `id-malformed` error even when the PRD defines FR-002 correctly. The PRD format asks for such notes under `## Non-Goals`, and `## Open Questions` is a numbered list. `- US-01 works in 10 of 10 runs.` also fails an older PRD without FR IDs, although untraced projects should not fail for their age. The rule was added after the second review.
+- **Fix**: A line is only a reference, and not malformed, when the same file defines its ID correctly and the line has no `Priority:`. Add such lines to samples that don't fail.
+  - Strength: Nothing is lost in these cases, because the requirement is defined. A malformed second definition with a priority is still reported.
+  - Tradeoff: A list item that starts with an ID defined nowhere, such as a dropped one, is still an error. A malformed line that reuses a number and has no priority is no longer reported.
+  - Confidence: HIGH — both reviewers found the problem and proposed nearly the same fix.
+  - Blind spot: None significant.
 - **Decision**: FIXED
 
-### F3 — Five rules can be broken without a sample noticing
-
-- **Severity**: ⚠️ WARNING
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
-- **Dimension**: Safety & Quality
-- **Location**: `fixtures/tracing/`
-- **Detail**: No sample covers `own` requirements grouped under `###` headings, which the PRD format recommends for long lists. A tool that stops at `###` would pass every sample and lose must-haves. The others are tilde code blocks, a longer code block around a shorter one, a line that starts with inline code in three backticks, and `**Covers**:` under a heading that isn't a phase.
-- **Fix**: Add one case for each to the existing samples.
-- **Decision**: FIXED
-
-### F4 — A forgotten `-->` hides requirements up to the next comment
+### F2 — Five more rules can be broken without a sample noticing
 
 - **Severity**: 🔵 OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Safety & Quality
-- **Location**: contract "Reading files", `scripts/validate-tracing-samples.py` `visible_lines`
-- **Detail**: The end of a later comment closes the unfinished one, so a must-have between them is lost and the result is `pass`.
-- **Fix**: When another `<!--` comes before the `-->`, the first one is ordinary text.
+- **Location**: `fixtures/tracing/`, contract "Change"
+- **Detail**: The checker is right in all five: malformed numbered items, a flat folder without a `layout` key, an unknown ID in a change that is in no roadmap, indented code blocks, and reading only `## Requirements` of an `own` change for `id-malformed`. The contract only implies the last one.
+- **Fix**: State the last rule in the contract and add one case for each to the existing samples.
 - **Decision**: FIXED
 
-### F5 — The contract doesn't say where a section ends
+### F3 — The checker can hang or crash on extreme input
+
+- **Severity**: 🔵 OBSERVATION
+- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Dimension**: Safety & Quality
+- **Location**: `scripts/validate-tracing-samples.py` `LIKE_DEFINITION` and `main`
+- **Detail**: The pattern for tags gets about twice as slow with each repeat of `[x]*` on a line. A file without read permission gives a traceback and exit code 1, which means `fail`. Neither happens by accident, but the CLI may copy the pattern.
+- **Fix**: Remove the overlap in the pattern, and exit 2 for a file that can't be read.
+- **Decision**: FIXED
+
+### F4 — "Never lost silently" promises more than the rule does
 
 - **Severity**: 🔵 OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Architecture
-- **Location**: contract "Change" and "Roadmap", `scripts/validate-tracing-samples.py` `section`
-- **Detail**: In the checker, a `# TODO: …` line ends `## Requirements`, so must-haves after it are lost. `# TODO:` is this repo's style for placeholders in PRDs.
-- **Fix**: A section ends only at the next `## ` heading.
+- **Location**: contract "Projects, PRDs and roadmaps"
+- **Detail**: A must-have in a table row, in a quote or after a code block that is never closed is still not seen. The skills don't write requirements that way, and an ID that the roadmap names is still reported as `id-unknown`.
+- **Fix**: Keep the rules, and say in the contract that requirements in tables and quotes are not read.
 - **Decision**: FIXED
 
-### F6 — An untraced roadmap overrides the project a change names
-
-- **Severity**: 🔵 OBSERVATION
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
-- **Dimension**: Architecture
-- **Location**: contract "Which project a change belongs to"
-- **Detail**: A change that names a traced project is skipped when only an untraced project's roadmap has its Change ID. Its uncovered must-haves are then not reported. This needs an unusual setup.
-- **Fix**: When no traced roadmap has the Change ID and `project_slug` names a traced project, the change belongs to that project.
-- **Decision**: FIXED
-
-### F7 — The plan's follow-ups are out of date
+### F5 — The planning files miss two details
 
 - **Severity**: 🔵 OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Plan Adherence
-- **Location**: `plan.md`, "Follow-ups Before Anyone Can Opt In"
-- **Detail**: The `/sdd-init` fix is done. Missing are that `/sdd-prd` can overwrite `prd.md` when a newer `prd-vN.md` exists, so tracing ignores the new text, and that a `tracing_since` in the future exempts every change without requirements.
-- **Fix**: Mark the first as done and add the other two to the S-01 follow-ups.
+- **Location**: `plan-brief.md`, and `plan.md` "Follow-ups Before Anyone Can Opt In"
+- **Detail**: The brief still says 11 samples and 20 codes. `/sdd-roadmap` copies `prd_version` from the PRD's frontmatter, while tracing uses the file name, so a hand-edited `version` causes a `roadmap-outdated` warning that a new roadmap can't clear.
+- **Fix**: Update the counts and add the version difference to the S-01 follow-ups.
 - **Decision**: FIXED

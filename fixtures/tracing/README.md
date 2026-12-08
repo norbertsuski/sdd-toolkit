@@ -10,10 +10,10 @@ Small `context/` folders with the result that a tracing check must give for each
 | `old-per-app` | The same for a per-app folder | `not-checked` |
 | `upgraded-complete` | Older changes, changes not planned yet, finished work, quoted examples, archived files and an untraced project don't fail a folder that opted in | `pass` |
 | `upgraded-per-app` | One marker covers two apps, whose projects share a name but not requirements | `pass` |
-| `two-projects` | `FR-001` in one project is not `FR-001` in another, a change whose ID is in two roadmaps belongs to the project it names and starts only that project's item, and PRD version 10 is newer than version 9 | `fail` |
+| `two-projects` | `FR-001` in one project is not `FR-001` in another, a change whose ID is in two roadmaps belongs to the project it names and starts only that project's item, PRD version 10 is newer than version 9, and a folder without a `layout` key can be flat | `fail` |
 | `no-prd` | Changes with their own requirements, or with none and a reason | `pass` |
 | `incomplete` | Every error except an invalid opt-in and a malformed ID, and an FR without a priority treated as a must-have | `fail` |
-| `malformed-ids` | Requirements in almost the right format are errors, also in a PRD that is otherwise untraced | `fail` |
+| `malformed-ids` | Requirements in almost the right format are errors, also in a PRD that is otherwise untraced. Lines that only refer to a requirement are not | `fail` |
 | `drifted` | Every warning, and no errors | `pass` |
 | `prd-without-ids` | A PRD without FR IDs, and a PRD outside a project folder, are reported but never fail | `not-checked` |
 | `newer-version` | A newer format version is not checked with version 1 rules | `not-checked` |

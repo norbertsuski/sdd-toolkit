@@ -1,6 +1,7 @@
 result	fail
 error	id-malformed	changes/fix-emails/change.md	FR-002
 error	id-malformed	changes/fix-emails/change.md	US-01
+error	id-malformed	foundation/club/prd.md	FR-001
 error	id-malformed	foundation/club/prd.md	FR-002
 error	id-malformed	foundation/club/prd.md	FR-003
 error	id-malformed	foundation/club/prd.md	FR-004
@@ -9,6 +10,8 @@ error	id-malformed	foundation/club/prd.md	FR-006
 error	id-malformed	foundation/club/prd.md	FR-008
 error	id-malformed	foundation/club/prd.md	FR-009
 error	id-malformed	foundation/club/prd.md	FR-011
+error	id-malformed	foundation/club/prd.md	FR-012
+error	id-malformed	foundation/club/prd.md	FR-013
 error	id-malformed	foundation/club/prd.md	FR-7
 error	id-malformed	foundation/club/prd.md	US-02
 error	id-malformed	foundation/courses/prd.md	FR-001

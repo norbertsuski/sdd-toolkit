@@ -27,3 +27,7 @@ context_type: brownfield
 - [new] Team calendar
 - [modified] Staff directory shows who is away
 - [preserved] News page
+
+## Success Criteria
+
+- US-01 works in 10 of 10 tries.

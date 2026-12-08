@@ -44,6 +44,14 @@ Some code.
 
 - FR-008: User can paste text. Priority: must-have
 
+An indented code block:
+
+1. Write a requirement like this:
+
+   ```markdown
+   - FR-094: An example, not a requirement. Priority: must-have
+   ```
+
 The next line starts with inline code, not with a code block:
 
 ```save()``` runs after every change.

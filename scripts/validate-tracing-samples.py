@@ -10,7 +10,7 @@ roadmap item S-02 passes the same samples.
     python3 scripts/validate-tracing-samples.py path/to/context  print one folder's findings
 
 With a folder, it exits 0 for pass or not-checked, 1 for fail, and 2 when the
-path is not a context/ folder with a .sdd.yml marker or a file in it is not UTF-8.
+path is not a context/ folder with a .sdd.yml marker or a file in it can't be read.
 It never writes to the folder.
 
 When this script and an expected result disagree, decide from the contract which
@@ -65,8 +65,8 @@ US_LINE = re.compile(r"### (US-[0-9]{2}): ")
 # or any other line that starts with an ID and a colon.
 LIKE_DEFINITION = re.compile(
     r"\s*(?P<marker>(?:[-*+]|[0-9]+[.)]|#+)\s+)?"
-    r"(?:[`*_]*\[[^\]]*\][`*_]*\s*)*"  # checkboxes and tags
-    r"[`*_\[]*(?P<id>(?:FR|US)-[0-9][A-Za-z0-9]*)[`*_\]]*(?P<colon>:)?"
+    r"[`*_]*(?:\[[^\]]*\][`*_\s]*)*"  # checkboxes and tags
+    r"(?:\[[`*_]*)?(?P<id>(?:FR|US)-[0-9][A-Za-z0-9]*)[`*_\]]*(?P<colon>:)?"
 )
 # The last `Priority:` on the line counts, even when its value is unknown.
 PRIORITY = re.compile(
@@ -91,6 +91,7 @@ The last `Priority:` on the line counts.
 An FR with a missing or unknown priority counts as must-have.
 When a file defines an ID more than once, the first definition counts.
 A line that looks like a definition but doesn't have the exact format defines nothing. Report it as `id-malformed`
+A line without `Priority:` is only a reference, and not malformed, when the same file defines its ID in the exact format.
 An untraced PRD gets `project-untraced` and no other finding, except that a project's PRD can also get `id-malformed`.
 Ignore backticks, asterisks and underscores around a column name and around the value in an `ID`, `Change ID` or `Status` cell.
 Ranges are not expanded: `FR-001 to FR-003` names two requirements, not three.
@@ -115,7 +116,7 @@ It never means that the code is done.
 # --- Reading files -------------------------------------------------------
 
 
-class NotUtf8(Exception):
+class Unreadable(Exception):
     """A file can't be read, so there is no result."""
 
 
@@ -124,7 +125,9 @@ def read(path):
     try:
         return path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
-        raise NotUtf8(path) from None
+        raise Unreadable(f"{path} is not UTF-8") from None
+    except OSError as error:
+        raise Unreadable(f"{path}: {error.strerror}") from None
 
 
 def parse_keys(lines):
@@ -234,13 +237,14 @@ class Definitions:
         self.malformed = set()
         self.without_priority = set()
         self.has_fr = False
+        references = set()  # malformed unless the ID is defined
         for line in lines:
             fr = FR_LINE.match(line)
             us = US_LINE.match(line) if with_stories else None
             if not (fr or us):
                 like = LIKE_DEFINITION.match(line)
                 if like and (like["marker"] or like["colon"]):
-                    self.malformed.add(like["id"])
+                    (self.malformed if "Priority:" in line else references).add(like["id"])
                 continue
             rid = (fr or us)[1]
             if rid in self.must_have:
@@ -252,6 +256,7 @@ class Definitions:
                 self.has_fr = True
                 if not priority:
                     self.without_priority.add(rid)
+        self.malformed |= references - set(self.must_have)
 
     def severity(self, rid):
         return "error" if self.must_have[rid] else "warning"
@@ -585,8 +590,8 @@ def check_sample(sample):
         (copy / "sdd.yml").rename(copy / ".sdd.yml")
         try:
             actual = "".join(line + "\n" for line in Check(copy).run())
-        except NotUtf8 as error:
-            return [f"not UTF-8: {error.args[0].relative_to(copy)}"]
+        except Unreadable as error:
+            return [str(error)]
     recorded = expected.read_bytes().decode("utf-8")
     if actual == recorded:
         return []
@@ -654,8 +659,8 @@ def main(args):
         return 2
     try:
         lines = Check(folder).run()
-    except NotUtf8 as error:
-        print(f"not UTF-8, so there is no result: {error}", file=sys.stderr)
+    except Unreadable as error:
+        print(f"No result: {error}", file=sys.stderr)
         return 2
     print("\n".join(lines))
     return 1 if lines[0] == "result\tfail" else 0

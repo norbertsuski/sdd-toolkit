@@ -24,7 +24,7 @@ context_type: greenfield
 
 ## Functional Requirements
 
-Only FR-001 is in the right format. Every other requirement in this list is malformed.
+Only the first line is in the right format. Every other line in this list is malformed.
 
 - FR-001: User can join the club. Priority: must-have
 - **FR-002**: User can pay the fee. Priority: must-have
@@ -35,17 +35,33 @@ Only FR-001 is in the right format. Every other requirement in this list is malf
 - FR-7: User can change the password. Priority: must-have
 - FR-008 User can add a photo. Priority: must-have
 - [FR-011]: User can hide a photo. Priority: must-have
+- **FR-001**: User can join with a friend. Priority: must-have
 
 **FR-009**: User can print a member card. Priority: must-have
 
+In a numbered list:
+
+1. FR-012: User can vote. Priority: must-have
+
+## Non-Goals
+
+- FR-013 was dropped. No line defines it, so this one is reported.
+
 ## Notes
 
-These lines are fine, because they don't look like definitions:
+These lines are not reported:
 
 - NFR-001: Every page opens in under a second.
 - Members asked for FR-001 first.
+- FR-001 is the most important one.
 
-FR-001 also came up in the survey.
+FR-016 was an idea from the survey. This is ordinary text, not a list item.
+
+> - FR-014: User can read a quote. Priority: must-have
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| FR-015 | User can read a table | must-have |
 
 ```markdown
 - **FR-010**: An example, not a requirement. Priority: must-have

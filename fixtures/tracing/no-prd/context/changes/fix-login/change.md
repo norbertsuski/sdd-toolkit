@@ -12,6 +12,8 @@ requirements: own
 
 Reported by a user. There is no PRD.
 
+- FR-005 is left for another change. Only the Requirements section is checked for malformed lines.
+
 ## Requirements
 
 - FR-001: User can log in right after a password reset. Priority: must-have
