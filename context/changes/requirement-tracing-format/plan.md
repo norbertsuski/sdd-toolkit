@@ -364,25 +364,25 @@ None. The samples are a few small text files.
 
 #### Automated
 
-- [x] 1.1 Structure checks pass, including links to the new contract
-- [x] 1.2 Orchestration checks still pass
-- [x] 1.3 No skill document still says the marker holds one key
+- [x] 1.1 Structure checks pass, including links to the new contract — a53e650
+- [x] 1.2 Orchestration checks still pass — a53e650
+- [x] 1.3 No skill document still says the marker holds one key — a53e650
 
 #### Manual
 
-- [x] 1.4 The maintainer reads the contract end to end and finds no rule that can be read two ways
+- [x] 1.4 The maintainer reads the contract end to end and finds no rule that can be read two ways — a53e650
 
 ### Phase 2: Build the sample folders
 
 #### Automated
 
-- [ ] 2.1 No real marker is committed with the samples or skills
-- [ ] 2.2 Every sample has a marker and an expected result
-- [ ] 2.3 Structure checks pass
+- [x] 2.1 No real marker is committed with the samples or skills
+- [x] 2.2 Every sample has a marker and an expected result
+- [x] 2.3 Structure checks pass
 
 #### Manual
 
-- [ ] 2.4 The maintainer works out the `incomplete` and `upgraded-complete` results from the contract alone and gets the recorded answers
+- [x] 2.4 The maintainer works out the `incomplete` and `upgraded-complete` results from the contract alone and gets the recorded answers
 
 ### Phase 3: Check the samples in CI
 

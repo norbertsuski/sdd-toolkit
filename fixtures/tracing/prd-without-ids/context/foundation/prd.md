@@ -1,0 +1,15 @@
+---
+project: 'First Draft'
+version: 1
+status: draft
+created: 2026-01-12
+context_type: greenfield
+---
+
+# First Draft: product requirements
+
+This PRD is directly in foundation/, so it belongs to no project.
+
+## Functional Requirements
+
+- FR-001: User can read company news. Priority: must-have

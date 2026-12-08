@@ -1,0 +1,3 @@
+# Set by /sdd-init. No layout key: this is a legacy per-app context root.
+tracing: 1
+tracing_since: 2026-03-10

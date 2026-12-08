@@ -1,0 +1,6 @@
+result	pass
+info	change-exempt	changes/search-notes/change.md	-
+info	change-exempt	changes/share-notes/change.md	-
+info	change-not-planned	changes/tag-notes/change.md	-
+info	item-not-started	foundation/notes-app/roadmap.md	S-04
+info	project-no-roadmap	foundation/reminders/prd.md	-

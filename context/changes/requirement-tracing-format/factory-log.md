@@ -14,6 +14,7 @@
 
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
+| P1 Write the format contract | inline | deep | inherited / inherited | done | 0 | a53e650 |
 
 ### Execution profile decisions
 

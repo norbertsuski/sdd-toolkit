@@ -1,0 +1,9 @@
+result	pass
+info	item-not-started	foundation/library/roadmap.md	S-02
+warning	change-extra	changes/lend-books/change.md	FR-005
+warning	change-gap	changes/lend-books/change.md	FR-002
+warning	plan-extra	changes/lend-books/plan.md	FR-004
+warning	plan-gap	changes/lend-books/plan.md	FR-003
+warning	priority-missing	changes/fix-due-dates/change.md	FR-001
+warning	priority-missing	foundation/library/prd-v2.md	FR-004
+warning	roadmap-outdated	foundation/library/roadmap.md	-
