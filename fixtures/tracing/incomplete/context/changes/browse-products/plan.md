@@ -1,6 +1,12 @@
 # Browse Products Implementation Plan
 
+The line below is before the first phase, so it does not count.
+
+**Covers**: FR-001, US-01
+
 ## Phase 1: Load the products
+
+FR-001 and US-01 are only mentioned here, which does not count either.
 
 ### Overview
 

@@ -30,6 +30,7 @@ Read `tracing` first:
 | A whole number above 1 | A newer format. Report `version-unsupported` and check nothing else. |
 | Anything else | Report `opt-in-invalid` and check nothing else. |
 
+- `context-resolution.md` decides whether a folder is flat or per-app.
 - Both layouts can opt in. In a per-app folder the one marker covers every app,
   and the rules run once for each app's `CONTEXT_ROOT`. The folder still gets one
   overall result.
@@ -40,12 +41,23 @@ Read `tracing` first:
 
 ## Reading files
 
-- Ignore fenced code blocks and HTML comments in every Markdown file.
+- Files are UTF-8, with or without a byte order mark. If a file isn't, stop and name
+  it instead of giving a result.
+- Ignore fenced code blocks and HTML comments in every Markdown file:
+  - A code block starts with three or more backticks or tildes, at any indentation or
+    right after a list marker. It ends at a line with only the same character, at
+    least as many times. A block that is never closed runs to the end of the file.
+    When a line starts with backticks and has more of them later, it is inline code.
+  - A comment may span several lines. A `<!--` that is in inline code or is never
+    closed is ordinary text, so that it can't hide a requirement.
 - An FR ID is `FR-` and three digits. A US ID is `US-` and two digits. An ID counts
   only when no letter, digit or hyphen touches either end, so `NFR-001` is not
   `FR-001`.
 - A value in `.sdd.yml` or in frontmatter may be in single or double quotes and may
-  be followed by a space and a `#` comment.
+  be followed by a space and a `#` comment. Entries in a list may be quoted too.
+- When a key appears more than once, the first one counts.
+- An empty value and `null` count as a missing key, except for `tracing` and
+  `requirements`, where they are invalid values.
 - Ignore keys that this document doesn't define.
 
 ## Projects, PRDs and roadmaps
@@ -61,19 +73,27 @@ none. Only the current PRD is read. Its version is the number in the file name, 
 
 | Kind | Defined by a line that starts with | Priority |
 | --- | --- | --- |
-| FR | `- FR-NNN: ` | `Priority: must-have` or `Priority: nice-to-have` on the same line. The first letter of the value may be a capital, and text may follow it. |
+| FR | `- FR-NNN: ` | `Priority: must-have` or `Priority: nice-to-have` on the same line. The first letter of the value may be a capital, and text may follow it. The last `Priority:` on the line counts. |
 | US | `### US-NN: ` | Always must-have |
 
 - An FR with a missing or unknown priority counts as must-have.
 - When a file defines an ID more than once, the first definition counts.
 
-**Untraced project.** A project is untraced when its current PRD has no FR line.
-Its roadmap is not checked. A PRD directly in `foundation/` belongs to no project
-and is also untraced.
+**Untraced project.** A project is untraced when its current PRD has no FR line. A
+PRD directly in `foundation/` belongs to no project and is also untraced. An untraced
+PRD gets `project-untraced` and no other finding. The roadmap of an untraced project
+only shows which changes belong to it, and never causes a finding.
 
-**Roadmap.** The `## At a glance` table in the project's `roadmap.md`. An item's
-requirements are the FR and US IDs written out in its `PRD refs` cell. Ranges are
-not expanded: `FR-001 to FR-003` names two requirements, not three.
+**Roadmap.** The first table under `## At a glance` in the project's `roadmap.md`.
+Each row is an item.
+
+- Find the columns `ID`, `Change ID`, `PRD refs` and `Status` by name. The pipes at
+  the start and end of a row are optional. If there is no table, or the first one lacks
+  one of these columns, the roadmap has no items.
+- An item's requirements are the FR and US IDs written out in its `PRD refs` cell.
+  Ranges are not expanded: `FR-001 to FR-003` names two requirements, not three.
+- When several items of a project have the same Change ID, the change's roadmap item
+  has the requirements of all of them.
 
 ## Change
 
@@ -91,8 +111,8 @@ The frontmatter of `change.md` uses exactly one of these forms:
 - The list is written on one line. These are invalid: an empty list, an entry that
   is not an FR or US ID, `own` with no FR line, `none` without a reason, and any
   other value.
-- A change whose Change ID is in a traced project's roadmap must also have that
-  project's `project_slug`, whatever its form.
+- When the Change ID is in the roadmap of at least one traced project, `project_slug`
+  must name a project whose roadmap has it, whatever the form.
 - `own` and `none` list no PRD IDs. Every FR and US on the change's roadmap item is
   then a `change-gap`, so these forms pass only when the item has none.
 - `own` IDs are never compared with a PRD or a roadmap. An `FR-001` under
@@ -102,8 +122,8 @@ The frontmatter of `change.md` uses exactly one of these forms:
 
 1. If one roadmap has its Change ID, that roadmap's project.
 2. If several roadmaps have it, the one of those projects that `project_slug` names.
-   If it names none of them, the change counts as untraced only when all of those
-   projects are untraced.
+   If it names none of them, the change belongs to no single project. It then counts
+   as belonging to an untraced project only when all of those projects are untraced.
 3. If no roadmap has it, the project that `project_slug` names, if any.
 
 ### Order of checks
@@ -154,7 +174,7 @@ finding is never listed twice.
 | `roadmap-gap` | error | roadmap | A must-have in the current PRD is in no roadmap item |
 | `id-unknown` | error | roadmap or `change.md` | An ID is not defined in the project's current PRD. Roadmap items with the status `done` are skipped |
 | `requirements-missing` | error | `change.md` | There is no `requirements` key and the change is not exempt, or the form is invalid |
-| `project-invalid` | error | `change.md` | `project_slug` names no project, is missing beside a list of IDs, or is missing or wrong for a change in a traced roadmap |
+| `project-invalid` | error | `change.md` | `project_slug` names no project, is missing beside a list of IDs, or names no project whose roadmap has the change although a traced one does |
 | `change-gap` | error or warning | `change.md` | The change's roadmap item has an ID that the change does not list |
 | `plan-gap` | error or warning | `plan.md` | The change lists an ID that no phase covers |
 | `priority-missing` | warning | PRD or `change.md` | An FR has no valid priority |
@@ -172,6 +192,9 @@ finding is never listed twice.
 
 - The ID of a finding is the FR or US it is about. For `item-not-started` it is the
   roadmap item's ID, such as `S-01`. Other findings have no ID.
+- For `item-not-started`, a change is active for an item when it has the item's Change
+  ID and belongs to the item's project. A change that several roadmaps have, and whose
+  `project_slug` names none of them, is active for all of those items.
 - `change-gap` and `plan-gap` are errors for a must-have and warnings for a
   nice-to-have.
 - When a roadmap item or a list of PRD IDs names an ID that the current PRD does not

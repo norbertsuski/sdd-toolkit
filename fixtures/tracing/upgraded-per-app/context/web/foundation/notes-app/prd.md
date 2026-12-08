@@ -12,3 +12,4 @@ context_type: greenfield
 ## Functional Requirements
 
 - FR-001: User can write a note in the browser. Priority: must-have
+- FR-002: User can print a note. Priority: must-have

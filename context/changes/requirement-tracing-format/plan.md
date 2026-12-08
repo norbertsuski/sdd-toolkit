@@ -349,6 +349,14 @@ None. The samples are a few small text files.
 - `/sdd-roadmap` finds only `prd.md` when run without an argument, so it cannot clear a `roadmap-gap` caused by a newer `prd-vN.md`. S-01 makes it use the current PRD and checks the other skills that read only `prd.md`.
 - `/sdd-init` adds `layout: flat` to a marker that has no `layout` key, which turns a per-app folder into a flat one. Fix it in a separate change before S-01.
 
+## Changes After Review
+
+The implementation review found nine gaps, all fixed in one follow-up commit. Where this section and a phase above differ, this section counts.
+
+- The contract now settles which change starts a shared roadmap item, when `project_slug` is wrong, what an untraced project can cause, and how to read unusual Markdown, YAML and tables.
+- There are 14 samples instead of 11. The new ones are `bad-version`, `bad-date` and `unusual-files`, and several others have more cases.
+- The checker also requires a list of key sentences in the contract, and exits 2 for a file that isn't UTF-8.
+
 ## References
 
 - Roadmap item F-01: `context/foundation/sdd-core/roadmap.md`
@@ -388,11 +396,11 @@ None. The samples are a few small text files.
 
 #### Automated
 
-- [x] 3.1 Every sample matches its expected result
-- [x] 3.2 Structure checks pass
-- [x] 3.3 Orchestration checks pass
-- [x] 3.4 The checker fails when a `**Covers**:` line is removed from a temporary copy of the repo's `upgraded-complete` sample
-- [x] 3.5 The checker reports `pass` for a temporary copy of this repo's `context/` that opts in with `tracing_since: 2026-12-08`
+- [x] 3.1 Every sample matches its expected result — ada1b9c
+- [x] 3.2 Structure checks pass — ada1b9c
+- [x] 3.3 Orchestration checks pass — ada1b9c
+- [x] 3.4 The checker fails when a `**Covers**:` line is removed from a temporary copy of the repo's `upgraded-complete` sample — ada1b9c
+- [x] 3.5 The checker reports `pass` for a temporary copy of this repo's `context/` that opts in with `tracing_since: 2026-12-08` — ada1b9c
 
 #### Manual
 

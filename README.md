@@ -305,6 +305,7 @@ Issues and pull requests are welcome. Before opening a PR, run the same checks C
 ```
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
+python3 scripts/validate-tracing-samples.py
 ```
 
 If sdd-toolkit helps you ship, a ⭐ on GitHub helps other people find it.

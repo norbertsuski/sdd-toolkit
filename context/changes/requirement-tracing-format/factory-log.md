@@ -16,6 +16,7 @@
 |---|---|---|---|---|---|---|
 | P1 Write the format contract | inline | deep | inherited / inherited | done | 0 | a53e650 |
 | P2 Build the sample folders | inline | deep | inherited / inherited | done | 0 | e3a2818 |
+| P3 Check the samples in CI | inline | deep | inherited / inherited | done | 0 | ada1b9c |
 
 ### Execution profile decisions
 

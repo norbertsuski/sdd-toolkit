@@ -8,15 +8,18 @@ Small `context/` folders with the result that a tracing check must give for each
 | --- | --- | --- |
 | `old-flat` | A flat folder that has not opted in is left alone, even with a gap in it | `not-checked` |
 | `old-per-app` | The same for a per-app folder | `not-checked` |
-| `upgraded-complete` | Older changes, changes not planned yet, finished work and quoted examples don't fail a folder that opted in | `pass` |
+| `upgraded-complete` | Older changes, changes not planned yet, finished work, quoted examples, archived files and an untraced project don't fail a folder that opted in | `pass` |
 | `upgraded-per-app` | One marker covers two apps, whose projects share a name but not requirements | `pass` |
-| `two-projects` | `FR-001` in one project is not `FR-001` in another, a Change ID in two roadmaps belongs to the project it names, and PRD version 10 is newer than version 9 | `fail` |
+| `two-projects` | `FR-001` in one project is not `FR-001` in another, a change whose ID is in two roadmaps belongs to the project it names and starts only that project's item, and PRD version 10 is newer than version 9 | `fail` |
 | `no-prd` | Changes with their own requirements, or with none and a reason | `pass` |
 | `incomplete` | Every error except an invalid opt-in, and an FR without a priority treated as a must-have | `fail` |
 | `drifted` | Every warning, and no errors | `pass` |
 | `prd-without-ids` | A PRD without FR IDs, and a PRD outside a project folder, are reported but never fail | `not-checked` |
 | `newer-version` | A newer format version is not checked with version 1 rules | `not-checked` |
-| `bad-opt-in` | An invalid opt-in is the only finding, even with a gap in the folder | `fail` |
+| `bad-opt-in` | An opt-in without a date is the only finding, even with a gap in the folder | `fail` |
+| `bad-version` | The same for a `tracing` value that is not a number | `fail` |
+| `bad-date` | The same for a date in the wrong format | `fail` |
+| `unusual-files` | Unusual Markdown and YAML, such as a comment that is never closed, a table without outer pipes or a repeated key, can't hide a gap | `fail` |
 
 ## Use a sample
 

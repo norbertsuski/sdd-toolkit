@@ -11,4 +11,4 @@ requirements: [FR-002]
 
 ## Notes
 
-Roadmap item S-02 of Search. Billing used the same Change ID for work that is done.
+Roadmap item S-02 of Search. Billing has the same Change ID for work that has not started.

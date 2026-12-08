@@ -16,6 +16,12 @@ context_type: brownfield
 - **When** the user opens the calendar
 - **Then** it shows who is away
 
+### US-01: Find a colleague
+
+- **Given** the staff directory
+- **When** the user searches for a name
+- **Then** it shows the person
+
 ## Scope of Change
 
 - [new] Team calendar

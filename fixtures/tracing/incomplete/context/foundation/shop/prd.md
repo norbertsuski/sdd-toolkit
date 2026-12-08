@@ -22,6 +22,12 @@ context_type: greenfield
 - **When** the user compares them
 - **Then** their details are side by side
 
+### US-02: Compare prices
+
+- **Given** two chosen products
+- **When** the user compares them
+- **Then** the cheaper one is marked
+
 ### US-03: Return a product
 
 - **Given** a delivered order
@@ -33,6 +39,7 @@ context_type: greenfield
 - FR-001: User can browse products. Priority: must-have
 - FR-002: User can sort products by price. Priority: must-have
 - FR-003: User can cancel an order.
+- FR-003: User can cancel part of an order. Priority: nice-to-have
 - FR-004: User can pay by card. Priority: must-have
 - FR-004: User can pay by bank transfer. Priority: must-have
 - FR-005: User can track an order. Priority: must-have

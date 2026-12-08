@@ -15,3 +15,4 @@ prd_version: 1
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
 | S-01 | write-notes | write a note in the browser | — | FR-001 | ready |
+| S-02 | print-notes | print a note | S-01 | FR-002 | proposed |

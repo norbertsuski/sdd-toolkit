@@ -16,3 +16,11 @@ Reported by a user. There is no PRD.
 
 - FR-001: User can log in right after a password reset. Priority: must-have
 - FR-002: User can see when the password was last changed. Priority: nice-to-have
+
+```markdown
+- FR-003: An example, not a requirement. Priority: must-have
+```
+
+<!--
+- FR-004: User can log in with a code. Priority: must-have
+-->

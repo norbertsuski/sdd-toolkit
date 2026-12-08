@@ -1,0 +1,9 @@
+result	fail
+error	plan-gap	changes/edit-text/plan.md	FR-002
+error	requirements-missing	changes/null-list/change.md	-
+error	requirements-missing	changes/null-reason/change.md	-
+error	roadmap-gap	foundation/editor/roadmap.md	FR-003
+error	roadmap-gap	foundation/editor/roadmap.md	FR-005
+error	roadmap-gap	foundation/editor/roadmap.md	FR-006
+error	roadmap-gap	foundation/editor/roadmap.md	FR-007
+info	change-not-planned	changes/fix-paste/change.md	-

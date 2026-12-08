@@ -24,3 +24,15 @@ context_type: greenfield
 - FR-004: User can share a note. Priority: must-have
 - FR-005: User can print a note. Priority: must-have
 - FR-006: User can tag a note. Priority: must-have
+
+Write a new requirement like this:
+
+```markdown
+- FR-007: User can do something new. Priority: must-have
+```
+
+<!--
+Dropped before the first version:
+
+- FR-008: User can draw on a note. Priority: must-have
+-->

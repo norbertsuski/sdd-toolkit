@@ -13,3 +13,5 @@ This PRD is directly in foundation/, so it belongs to no project.
 ## Functional Requirements
 
 - FR-001: User can read company news. Priority: must-have
+- FR-001: User can read team news. Priority: must-have
+- FR-002: User can comment on news.

@@ -10,7 +10,8 @@ roadmap item S-02 passes the same samples.
     python3 scripts/validate-tracing-samples.py path/to/context  print one folder's findings
 
 With a folder, it exits 0 for pass or not-checked, 1 for fail, and 2 when the
-path is not a context/ folder with a .sdd.yml marker. It never writes to it.
+path is not a context/ folder with a .sdd.yml marker or a file in it is not UTF-8.
+It never writes to the folder.
 
 When this script and an expected result disagree, decide from the contract which
 one is wrong. Never paste this script's output into an expected result.
@@ -20,6 +21,7 @@ Needs Python 3.9 or later and nothing else.
 
 import datetime
 import difflib
+import os
 import re
 import shutil
 import sys
@@ -58,18 +60,66 @@ ID = r"(?:FR-[0-9]{3}|US-[0-9]{2})"
 ID_IN_TEXT = re.compile(rf"(?<![^\W_])(?<!-){ID}(?![^\W_])(?!-)")
 FR_LINE = re.compile(r"- (FR-[0-9]{3}): (.*)")
 US_LINE = re.compile(r"### (US-[0-9]{2}): ")
-PRIORITY = re.compile(r"Priority: (?:([Mm]ust-have)|[Nn]ice-to-have)(?![\w-])")
+# The last `Priority:` on the line counts, even when its value is unknown.
+PRIORITY = re.compile(
+    r"Priority:(?!.*Priority:) (?:([Mm]ust-have)|[Nn]ice-to-have)(?![\w-])"
+)
+FENCE = re.compile(r"\s*(?:(?:[-*+]|[0-9]+[.)])\s+)?(`{3,}(?=[^`]*$)|~{3,})")
+TABLE_DIVIDER = re.compile(r"\s*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?)?\s*")
+
+# Sentences that the samples and this script depend on. When one changes on purpose,
+# change the samples and the code with it.
+KEY_SENTENCES = """
+In a per-app folder the one marker covers every app, and the rules run once for each app's `CONTEXT_ROOT`.
+Ignore fenced code blocks and HTML comments in every Markdown file:
+A block that is never closed runs to the end of the file.
+A `<!--` that is in inline code or is never closed is ordinary text, so that it can't hide a requirement.
+When a key appears more than once, the first one counts.
+An empty value and `null` count as a missing key, except for `tracing` and `requirements`, where they are invalid values.
+`foundation/archive/` is never read, so an archived project is not a project.
+The `prd-vN.md` with the highest number, or `prd.md` when there is none.
+The last `Priority:` on the line counts.
+An FR with a missing or unknown priority counts as must-have.
+When a file defines an ID more than once, the first definition counts.
+An untraced PRD gets `project-untraced` and no other finding.
+Ranges are not expanded: `FR-001 to FR-003` names two requirements, not three.
+Archived changes are never checked.
+`project_slug` must name a project whose roadmap has it, whatever the form.
+Every FR and US on the change's roadmap item is then a `change-gap`, so these forms pass only when the item has none.
+`own` IDs are never compared with a PRD or a roadmap.
+The first match ends the checks for that change.
+Report `change-exempt` when `created` is on or before `tracing_since`, otherwise `requirements-missing`.
+A change with a missing or malformed `created` is not exempt.
+A phase without the line covers no requirement.
+Each change is judged separately, because several roadmap items can share a requirement.
+a change is active for an item when it has the item's Change ID and belongs to the item's project.
+`change-gap` and `plan-gap` are errors for a must-have and warnings for a nice-to-have.
+`fail`: there is at least one error.
+`not-checked`: the folder has no traced project and no change with the form `own`.
+It never means that the code is done.
+""".strip().split("\n")
 
 
 # --- Reading files -------------------------------------------------------
 
 
+class NotUtf8(Exception):
+    """A file can't be read, so there is no result."""
+
+
 def read(path):
-    return path.read_text(encoding="utf-8-sig")
+    """The text of a file, with every line break as \\n."""
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise NotUtf8(path) from None
 
 
 def parse_keys(lines):
-    """Top-level `key: value` pairs, without quotes and trailing comments."""
+    """Top-level `key: value` pairs, without quotes and trailing comments.
+
+    The value is None when it counts as a missing key.
+    """
     keys = {}
     for line in lines:
         match = re.match(r"([A-Za-z_][\w-]*):(?:\s+(.*))?$", line)
@@ -77,18 +127,37 @@ def parse_keys(lines):
             value = (match[2] or "").strip()
             quoted = re.match(r"""(["'])(.*?)\1\s*(?:\s#.*)?$""", value)
             value = quoted[2] if quoted else re.sub(r"(?:^|\s+)#.*$", "", value)
+            empty = not value.strip() or (value == "null" and not quoted)
+            if empty and match[1] not in ("tracing", "requirements"):
+                value = None
             keys.setdefault(match[1], value)
     return keys
 
 
 def split_frontmatter(text):
     """Return the frontmatter keys and the rest of the document."""
-    lines = text.splitlines()
-    if lines and lines[0].rstrip() == "---":
+    lines = text.split("\n")
+    if lines[0].rstrip() == "---":
         for end, line in enumerate(lines[1:], start=1):
             if line.rstrip() == "---":
                 return parse_keys(lines[1:end]), "\n".join(lines[end + 1 :])
     return {}, text
+
+
+def comment_start(line):
+    """Position of the first `<!--` that is not in inline code, or -1."""
+    position = 0
+    while True:
+        mark = re.compile(r"`+|<!--").search(line, position)
+        if not mark:
+            return -1
+        if mark[0] == "<!--":
+            return mark.start()
+        position = mark.end()
+        for closing in re.compile(r"`+").finditer(line, position):
+            if len(closing[0]) == len(mark[0]):
+                position = closing.end()
+                break
 
 
 def visible_lines(text):
@@ -102,11 +171,11 @@ def visible_lines(text):
             if re.fullmatch(rf"\s*{re.escape(fence[0])}{{{len(fence)},}}\s*", line):
                 fence = None
             continue
-        opening = re.match(r"\s*(`{3,}(?=[^`]*$)|~{3,})", line)
+        opening = FENCE.match(line)
         if opening:
             fence = opening[1]
             continue
-        start = line.find("<!--")
+        start = comment_start(line)
         if start >= 0:
             # An opening mark that is never closed is ordinary text.
             _, closed, after = (line[start + 4 :] + "\n" + rest).partition("-->")
@@ -209,23 +278,63 @@ class Project:
         return any(item["Change ID"] == change_id for item in self.items)
 
 
+def table_cells(line):
+    """Cells of a table row. The outer pipes are optional, and `\\|` is text."""
+    cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip())]
+    if not cells[0]:
+        cells = cells[1:]
+    if cells and not cells[-1]:
+        cells = cells[:-1]
+    return cells
+
+
 def roadmap_items(lines):
-    """Rows of the `## At a glance` table, with the IDs in each `PRD refs` cell."""
-    rows = [
-        [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip())[1:-1]]
-        for line in section(lines, "## At a glance")
-        if line.strip().startswith("|")
-    ]
-    columns = ("ID", "Change ID", "PRD refs", "Status")
-    if len(rows) < 2 or any(name not in rows[0] for name in columns):
+    """Rows of the first table under `## At a glance`, with the IDs in `PRD refs`."""
+    lines = section(lines, "## At a glance")
+    for start, (line, divider) in enumerate(zip(lines, lines[1:])):
+        if "|" in line and TABLE_DIVIDER.fullmatch(divider):
+            break
+    else:
+        return []
+    names = table_cells(lines[start])
+    if not {"ID", "Change ID", "PRD refs", "Status"} <= set(names):
         return []
     items = []
-    for row in rows[2:]:
-        item = dict(zip(rows[0], row))
-        if all(name in item for name in columns):
-            item["refs"] = find_ids(item["PRD refs"])
-            items.append(item)
+    for line in lines[start + 2 :]:
+        if "|" not in line:
+            break
+        cells = table_cells(line)
+        item = dict(zip(names, cells + [""] * len(names)))
+        item["refs"] = find_ids(item["PRD refs"])
+        items.append(item)
     return items
+
+
+class Change:
+    def __init__(self, folder, projects):
+        self.id = folder.name
+        self.folder = folder
+        self.path = folder / "change.md"
+        self.keys, self.body = split_frontmatter(read(self.path))
+        self.slug = self.keys.get("project_slug")
+
+        # Which project the change belongs to. None when that is not settled.
+        self.in_roadmaps = [p for p in projects.values() if p.has_change(self.id)]
+        if len(self.in_roadmaps) == 1:
+            self.project = self.in_roadmaps[0]
+        elif self.in_roadmaps:
+            self.project = next((p for p in self.in_roadmaps if p.slug == self.slug), None)
+        else:
+            self.project = projects.get(self.slug)
+
+    def is_untraced(self):
+        candidates = [self.project] if self.project else self.in_roadmaps
+        return bool(candidates) and not any(p.traced for p in candidates)
+
+    def has_valid_project(self, projects, from_prd):
+        if any(p.traced for p in self.in_roadmaps):
+            return self.slug in [p.slug for p in self.in_roadmaps]
+        return self.slug in projects if self.slug else not from_prd
 
 
 # --- Checks --------------------------------------------------------------
@@ -249,7 +358,8 @@ class Check:
     def run(self):
         """Return the lines of the result, as in expected-tracing.tsv."""
         marker = self.folder / ".sdd.yml"
-        keys = parse_keys(read(marker).splitlines())
+        text = read(marker)
+        keys = parse_keys(text.split("\n"))
         version = keys.get("tracing")
         self.since = keys.get("tracing_since")
         if version is None:
@@ -261,7 +371,7 @@ class Check:
         elif not is_date(self.since):
             self.report("error", "opt-in-invalid", marker)
         else:
-            for root in self.context_roots(keys.get("layout")):
+            for root in self.context_roots(text):
                 self.check_root(root)
 
         if any(finding.startswith("error\t") for finding in self.findings):
@@ -270,9 +380,9 @@ class Check:
             result = "pass" if self.anything_checked else "not-checked"
         return [f"result\t{result}"] + sorted(self.findings, key=str.encode)
 
-    def context_roots(self, layout):
-        """One root for a flat folder, one for each app otherwise."""
-        if layout == "flat" or (self.folder / "foundation").is_dir():
+    def context_roots(self, marker_text):
+        """One root for a flat folder, one for each app. See context-resolution.md."""
+        if re.search(r"^layout:[ \t]*flat", marker_text, re.M) or (self.folder / "foundation").is_dir():
             return [self.folder]
         return sorted(path for path in self.folder.iterdir() if path.is_dir())
 
@@ -289,16 +399,16 @@ class Check:
                 if prd and folder.name != "archive":
                     projects[folder.name] = Project(folder, prd)
 
-        changes = {}
+        changes = []
         if (root / "changes").is_dir():
             for folder in sorted((root / "changes").iterdir()):
                 if (folder / "change.md").is_file():
-                    changes[folder.name] = folder
+                    changes.append(Change(folder, projects))
 
         for project in projects.values():
             self.check_project(project, changes)
-        for change_id, folder in changes.items():
-            self.check_change(change_id, folder, projects)
+        for change in changes:
+            self.check_change(change, projects)
 
     def check_definitions(self, defs, path):
         for rid in defs.duplicates:
@@ -325,30 +435,21 @@ class Check:
                 continue
             for rid in item["refs"] - set(project.defs.must_have):
                 self.report("error", "id-unknown", project.roadmap, rid)
-            if item["Change ID"] not in changes:
+            if not any(
+                change.id == item["Change ID"] and change.project in (project, None)
+                for change in changes
+            ):
                 self.report("info", "item-not-started", project.roadmap, item["ID"])
         for rid, must_have in project.defs.must_have.items():
             if must_have and rid not in planned:
                 self.report("error", "roadmap-gap", project.roadmap, rid)
 
-    def check_change(self, change_id, folder, projects):
-        path = folder / "change.md"
-        keys, body = split_frontmatter(read(path))
+    def check_change(self, change, projects):
+        path, keys, project = change.path, change.keys, change.project
         form = keys.get("requirements")
-        slug = keys.get("project_slug")
-
-        # Which project the change belongs to
-        in_roadmaps = [p for p in projects.values() if p.has_change(change_id)]
-        if len(in_roadmaps) == 1:
-            project = in_roadmaps[0]
-        elif in_roadmaps:
-            project = next((p for p in in_roadmaps if p.slug == slug), None)
-        else:
-            project = projects.get(slug)
-        candidates = [project] if project else in_roadmaps
 
         # Order of checks. Step 1, no change.md, is handled in check_root.
-        if candidates and not any(p.traced for p in candidates) and form != "own":
+        if change.is_untraced() and form != "own":
             return
         if form is None:
             created = keys.get("created")
@@ -362,7 +463,7 @@ class Check:
         own = None
         if form == "own":
             own = Definitions(
-                section(visible_lines(body), "## Requirements"), with_stories=False
+                section(visible_lines(change.body), "## Requirements"), with_stories=False
             )
             listed = set(own.must_have)
             valid = bool(listed)
@@ -378,9 +479,7 @@ class Check:
             return
 
         from_prd = form not in ("own", "none")
-        needs_slug = from_prd or any(p.traced for p in candidates if p in in_roadmaps)
-        wrong_project = in_roadmaps and needs_slug and (not project or slug != project.slug)
-        if (slug and slug not in projects) or (needs_slug and not slug) or wrong_project:
+        if not change.has_valid_project(projects, from_prd):
             self.report("error", "project-invalid", path)
             return
 
@@ -397,10 +496,10 @@ class Check:
             self.report("info", "change-no-behaviour", path)
             defs = None
 
-        if project and project.traced and project in in_roadmaps:
+        if project and project.traced and project in change.in_roadmaps:
             refs = set()
             for item in project.items:
-                if item["Change ID"] == change_id:
+                if item["Change ID"] == change.id:
                     refs |= item["refs"]
             known = set(project.defs.must_have)
             listed_from_prd = listed if from_prd else set()
@@ -409,7 +508,7 @@ class Check:
             for rid in (listed_from_prd & known) - refs:
                 self.report("warning", "change-extra", path, rid)
 
-        plan = folder / "plan.md"
+        plan = change.folder / "plan.md"
         if not plan.is_file():
             if listed:
                 self.report("info", "change-not-planned", path)
@@ -449,7 +548,10 @@ def check_sample(sample):
         copy = Path(temp) / "context"
         shutil.copytree(sample / "context", copy)
         (copy / "sdd.yml").rename(copy / ".sdd.yml")
-        actual = "".join(line + "\n" for line in Check(copy).run())
+        try:
+            actual = "".join(line + "\n" for line in Check(copy).run())
+        except NotUtf8 as error:
+            return [f"not UTF-8: {error.args[0].relative_to(copy)}"]
     recorded = expected.read_bytes().decode("utf-8")
     if actual == recorded:
         return []
@@ -481,10 +583,17 @@ def check_codes(samples):
     return problems
 
 
+def check_sentences():
+    """Return the key sentences that the contract no longer has."""
+    contract = " ".join(read(CONTRACT).split())
+    return [f"not in the contract: {text}" for text in KEY_SENTENCES if text not in contract]
+
+
 def check_samples():
     samples = sorted(p for p in SAMPLES.iterdir() if p.is_dir()) if SAMPLES.is_dir() else []
     results = [(sample.name, check_sample(sample)) for sample in samples]
     results.append(("result codes", check_codes(samples)))
+    results.append(("key sentences", check_sentences()))
     if not samples:
         results.append(("samples", [f"none found in {SAMPLES.relative_to(REPO)}"]))
     failed = False
@@ -504,11 +613,15 @@ def check_samples():
 def main(args):
     if not args:
         return check_samples()
-    folder = Path(args[0]).resolve()
+    folder = Path(os.path.abspath(args[0]))  # keeps the name of a symlink
     if len(args) > 1 or folder.name != "context" or not (folder / ".sdd.yml").is_file():
         print("usage: validate-tracing-samples.py [path to a context/ folder with a .sdd.yml]", file=sys.stderr)
         return 2
-    lines = Check(folder).run()
+    try:
+        lines = Check(folder).run()
+    except NotUtf8 as error:
+        print(f"not UTF-8, so there is no result: {error}", file=sys.stderr)
+        return 2
     print("\n".join(lines))
     return 1 if lines[0] == "result\tfail" else 0
 

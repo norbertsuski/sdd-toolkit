@@ -11,6 +11,14 @@ prd_version: 1
 
 ## At a glance
 
+<!--
+The first draft of the table:
+
+| ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
+| --- | --- | --- | --- | --- | --- |
+| S-01 | do-everything | do everything | — | FR-001, FR-050 | ready |
+-->
+
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
 | S-01 | write-notes | write a note | — | FR-001, US-01 | ready |
