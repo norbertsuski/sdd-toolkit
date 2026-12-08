@@ -12,14 +12,15 @@ Small `context/` folders with the result that a tracing check must give for each
 | `upgraded-per-app` | One marker covers two apps, whose projects share a name but not requirements | `pass` |
 | `two-projects` | `FR-001` in one project is not `FR-001` in another, a change whose ID is in two roadmaps belongs to the project it names and starts only that project's item, and PRD version 10 is newer than version 9 | `fail` |
 | `no-prd` | Changes with their own requirements, or with none and a reason | `pass` |
-| `incomplete` | Every error except an invalid opt-in, and an FR without a priority treated as a must-have | `fail` |
+| `incomplete` | Every error except an invalid opt-in and a malformed ID, and an FR without a priority treated as a must-have | `fail` |
+| `malformed-ids` | Requirements in almost the right format are errors, also in a PRD that is otherwise untraced | `fail` |
 | `drifted` | Every warning, and no errors | `pass` |
 | `prd-without-ids` | A PRD without FR IDs, and a PRD outside a project folder, are reported but never fail | `not-checked` |
 | `newer-version` | A newer format version is not checked with version 1 rules | `not-checked` |
 | `bad-opt-in` | An opt-in without a date is the only finding, even with a gap in the folder | `fail` |
 | `bad-version` | The same for a `tracing` value that is not a number | `fail` |
 | `bad-date` | The same for a date in the wrong format | `fail` |
-| `unusual-files` | Unusual Markdown and YAML, such as a comment that is never closed, a table without outer pipes or a repeated key, can't hide a gap | `fail` |
+| `unusual-files` | Unusual Markdown and YAML, such as a comment that is never closed, formatting around a Change ID or a repeated key, can't hide a gap | `fail` |
 
 ## Use a sample
 

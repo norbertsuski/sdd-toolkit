@@ -347,14 +347,17 @@ None. The samples are a few small text files.
 ## Follow-ups Before Anyone Can Opt In
 
 - `/sdd-roadmap` finds only `prd.md` when run without an argument, so it cannot clear a `roadmap-gap` caused by a newer `prd-vN.md`. S-01 makes it use the current PRD and checks the other skills that read only `prd.md`.
-- `/sdd-init` adds `layout: flat` to a marker that has no `layout` key, which turns a per-app folder into a flat one. Fix it in a separate change before S-01.
+- `/sdd-prd` offers to overwrite `prd.md` even when a newer `prd-vN.md` exists. Tracing reads only the newest version, so it would ignore the new text. S-01 fixes this offer.
+- A `tracing_since` in the future exempts every change without requirements. S-01 writes the date itself, so nobody types it.
+- Done in v0.6.1: `/sdd-init` no longer adds `layout: flat` to the marker of a per-app folder.
 
 ## Changes After Review
 
-The implementation review found nine gaps, all fixed in one follow-up commit. Where this section and a phase above differ, this section counts.
+Two implementation reviews found nine and then seven gaps. All are fixed, with one commit for each review. Where this section and a phase above differ, this section counts.
 
 - The contract now settles which change starts a shared roadmap item, when `project_slug` is wrong, what an untraced project can cause, and how to read unusual Markdown, YAML and tables.
-- There are 14 samples instead of 11. The new ones are `bad-version`, `bad-date` and `unusual-files`, and several others have more cases.
+- There are 21 result codes instead of 20. The new one, `id-malformed`, reports a requirement that is in almost the right format, because it would otherwise be lost silently.
+- There are 15 samples instead of 11. The new ones are `bad-version`, `bad-date`, `unusual-files` and `malformed-ids`, and several others have more cases.
 - The checker also requires a list of key sentences in the contract, and exits 2 for a file that isn't UTF-8.
 
 ## References

@@ -11,6 +11,9 @@ error	id-unknown	changes/browse-products/change.md	FR-098
 error	id-unknown	foundation/shop/roadmap.md	FR-099
 error	plan-gap	changes/browse-products/plan.md	FR-001
 error	plan-gap	changes/browse-products/plan.md	US-01
+error	plan-gap	changes/fix-receipts/plan.md	FR-002
+error	plan-gap	changes/fix-receipts/plan.md	FR-003
+error	plan-gap	changes/staff-orders/plan.md	FR-001
 error	project-invalid	changes/cut-image-size/change.md	-
 error	project-invalid	changes/fix-prices/change.md	-
 error	project-invalid	changes/gift-cards/change.md	-

@@ -6,4 +6,8 @@ error	roadmap-gap	foundation/editor/roadmap.md	FR-003
 error	roadmap-gap	foundation/editor/roadmap.md	FR-005
 error	roadmap-gap	foundation/editor/roadmap.md	FR-006
 error	roadmap-gap	foundation/editor/roadmap.md	FR-007
+error	roadmap-gap	foundation/editor/roadmap.md	FR-008
+error	roadmap-gap	foundation/editor/roadmap.md	FR-009
+error	roadmap-gap	foundation/editor/roadmap.md	FR-010
 info	change-not-planned	changes/fix-paste/change.md	-
+info	item-not-started	foundation/editor/roadmap.md	S-03

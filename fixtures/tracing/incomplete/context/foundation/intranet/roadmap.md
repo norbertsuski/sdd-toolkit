@@ -14,3 +14,4 @@ prd_version: 1
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
 | S-01 | staff-discount | see the staff discount | — | Scope of Change | ready |
+| S-02 | staff-orders | order as a member of staff | S-01 | Scope of Change | ready |

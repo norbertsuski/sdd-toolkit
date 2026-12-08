@@ -35,6 +35,7 @@ SAMPLES = REPO / "fixtures/tracing"
 CODES = {
     "opt-in-invalid": "error",
     "id-duplicate": "error",
+    "id-malformed": "error",
     "roadmap-gap": "error",
     "id-unknown": "error",
     "requirements-missing": "error",
@@ -60,6 +61,13 @@ ID = r"(?:FR-[0-9]{3}|US-[0-9]{2})"
 ID_IN_TEXT = re.compile(rf"(?<![^\W_])(?<!-){ID}(?![^\W_])(?!-)")
 FR_LINE = re.compile(r"- (FR-[0-9]{3}): (.*)")
 US_LINE = re.compile(r"### (US-[0-9]{2}): ")
+# A line that looks like a definition: a list item or heading that starts with an ID,
+# or any other line that starts with an ID and a colon.
+LIKE_DEFINITION = re.compile(
+    r"\s*(?P<marker>(?:[-*+]|[0-9]+[.)]|#+)\s+)?"
+    r"(?:[`*_]*\[[^\]]*\][`*_]*\s*)*"  # checkboxes and tags
+    r"[`*_\[]*(?P<id>(?:FR|US)-[0-9][A-Za-z0-9]*)[`*_\]]*(?P<colon>:)?"
+)
 # The last `Priority:` on the line counts, even when its value is unknown.
 PRIORITY = re.compile(
     r"Priority:(?!.*Priority:) (?:([Mm]ust-have)|[Nn]ice-to-have)(?![\w-])"
@@ -73,7 +81,8 @@ KEY_SENTENCES = """
 In a per-app folder the one marker covers every app, and the rules run once for each app's `CONTEXT_ROOT`.
 Ignore fenced code blocks and HTML comments in every Markdown file:
 A block that is never closed runs to the end of the file.
-A `<!--` that is in inline code or is never closed is ordinary text, so that it can't hide a requirement.
+A `<!--` is ordinary text when it is in inline code, is never closed, or is followed by another `<!--` before the next `-->`.
+A section starts at its `## ` heading and ends at the next `## ` heading.
 When a key appears more than once, the first one counts.
 An empty value and `null` count as a missing key, except for `tracing` and `requirements`, where they are invalid values.
 `foundation/archive/` is never read, so an archived project is not a project.
@@ -81,12 +90,15 @@ The `prd-vN.md` with the highest number, or `prd.md` when there is none.
 The last `Priority:` on the line counts.
 An FR with a missing or unknown priority counts as must-have.
 When a file defines an ID more than once, the first definition counts.
-An untraced PRD gets `project-untraced` and no other finding.
+A line that looks like a definition but doesn't have the exact format defines nothing. Report it as `id-malformed`
+An untraced PRD gets `project-untraced` and no other finding, except that a project's PRD can also get `id-malformed`.
+Ignore backticks, asterisks and underscores around a column name and around the value in an `ID`, `Change ID` or `Status` cell.
 Ranges are not expanded: `FR-001 to FR-003` names two requirements, not three.
 Archived changes are never checked.
 `project_slug` must name a project whose roadmap has it, whatever the form.
 Every FR and US on the change's roadmap item is then a `change-gap`, so these forms pass only when the item has none.
 `own` IDs are never compared with a PRD or a roadmap.
+If no traced project's roadmap has its Change ID and `project_slug` names a traced project, that project.
 The first match ends the checks for that change.
 Report `change-exempt` when `created` is on or before `tracing_since`, otherwise `requirements-missing`.
 A change with a missing or malformed `created` is not exempt.
@@ -144,9 +156,8 @@ def split_frontmatter(text):
     return {}, text
 
 
-def comment_start(line):
-    """Position of the first `<!--` that is not in inline code, or -1."""
-    position = 0
+def comment_start(line, position):
+    """Where the next `<!--` outside inline code is, or -1."""
     while True:
         mark = re.compile(r"`+|<!--").search(line, position)
         if not mark:
@@ -175,13 +186,15 @@ def visible_lines(text):
         if opening:
             fence = opening[1]
             continue
-        start = comment_start(line)
-        if start >= 0:
-            # An opening mark that is never closed is ordinary text.
-            _, closed, after = (line[start + 4 :] + "\n" + rest).partition("-->")
-            if closed:
-                rest = line[:start] + after
-                continue
+        start = comment_start(line, 0)
+        while start >= 0:
+            after = line[start + 4 :] + "\n" + rest
+            comment, closed, after = after.partition("-->")
+            if closed and "<!--" not in comment:
+                line, _, rest = (line[:start] + after).partition("\n")
+                start = comment_start(line, start)
+            else:  # ordinary text
+                start = comment_start(line, start + 4)
         result.append(line)
     return result
 
@@ -201,11 +214,11 @@ def is_date(value):
 
 
 def section(lines, heading):
-    """Lines under a `## ` heading, up to the next heading of the same level or above."""
+    """Lines under a `## ` heading, up to the next `## ` heading."""
     result = []
     inside = False
     for line in lines:
-        if re.match(r"##? ", line):
+        if line.startswith("## "):
             inside = line.rstrip() == heading
         elif inside:
             result.append(line)
@@ -218,12 +231,16 @@ class Definitions:
     def __init__(self, lines, with_stories):
         self.must_have = {}  # ID -> bool, in document order
         self.duplicates = set()
+        self.malformed = set()
         self.without_priority = set()
         self.has_fr = False
         for line in lines:
             fr = FR_LINE.match(line)
             us = US_LINE.match(line) if with_stories else None
             if not (fr or us):
+                like = LIKE_DEFINITION.match(line)
+                if like and (like["marker"] or like["colon"]):
+                    self.malformed.add(like["id"])
                 continue
             rid = (fr or us)[1]
             if rid in self.must_have:
@@ -288,6 +305,13 @@ def table_cells(line):
     return cells
 
 
+def plain(cell):
+    """The text of a cell without formatting or a link around it."""
+    cell = cell.strip("`*_ ")
+    link = re.fullmatch(r"\[(.*)\]\([^)]*\)", cell)
+    return link[1].strip("`*_ ") if link else cell
+
+
 def roadmap_items(lines):
     """Rows of the first table under `## At a glance`, with the IDs in `PRD refs`."""
     lines = section(lines, "## At a glance")
@@ -296,7 +320,7 @@ def roadmap_items(lines):
             break
     else:
         return []
-    names = table_cells(lines[start])
+    names = [plain(cell) for cell in table_cells(lines[start])]
     if not {"ID", "Change ID", "PRD refs", "Status"} <= set(names):
         return []
     items = []
@@ -305,6 +329,8 @@ def roadmap_items(lines):
             break
         cells = table_cells(line)
         item = dict(zip(names, cells + [""] * len(names)))
+        for name in ("ID", "Change ID", "Status"):
+            item[name] = plain(item[name])
         item["refs"] = find_ids(item["PRD refs"])
         items.append(item)
     return items
@@ -320,12 +346,15 @@ class Change:
 
         # Which project the change belongs to. None when that is not settled.
         self.in_roadmaps = [p for p in projects.values() if p.has_change(self.id)]
-        if len(self.in_roadmaps) == 1:
+        named = projects.get(self.slug)
+        if named and named.traced and not any(p.traced for p in self.in_roadmaps):
+            self.project = named
+        elif len(self.in_roadmaps) == 1:
             self.project = self.in_roadmaps[0]
         elif self.in_roadmaps:
             self.project = next((p for p in self.in_roadmaps if p.slug == self.slug), None)
         else:
-            self.project = projects.get(self.slug)
+            self.project = named
 
     def is_untraced(self):
         candidates = [self.project] if self.project else self.in_roadmaps
@@ -413,12 +442,18 @@ class Check:
     def check_definitions(self, defs, path):
         for rid in defs.duplicates:
             self.report("error", "id-duplicate", path, rid)
+        self.check_format(defs, path)
         for rid in defs.without_priority:
             self.report("warning", "priority-missing", path, rid)
+
+    def check_format(self, defs, path):
+        for rid in defs.malformed:
+            self.report("error", "id-malformed", path, rid)
 
     def check_project(self, project, changes):
         if not project.traced:
             self.report("info", "project-untraced", project.prd)
+            self.check_format(project.defs, project.prd)
             return
         self.anything_checked = True
         self.check_definitions(project.defs, project.prd)
@@ -527,7 +562,7 @@ def covered_ids(plan):
     covered = set()
     in_phase_header = False
     for line in visible_lines(body):
-        if re.match(r"#{1,3} ", line):
+        if re.match(r"###? ", line):
             in_phase_header = bool(re.match(r"## Phase [0-9]+: ", line))
         elif in_phase_header and line.startswith("**Covers**:"):
             covered |= find_ids(line)

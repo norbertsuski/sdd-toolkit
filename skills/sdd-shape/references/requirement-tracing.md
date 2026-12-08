@@ -48,8 +48,11 @@ Read `tracing` first:
     right after a list marker. It ends at a line with only the same character, at
     least as many times. A block that is never closed runs to the end of the file.
     When a line starts with backticks and has more of them later, it is inline code.
-  - A comment may span several lines. A `<!--` that is in inline code or is never
-    closed is ordinary text, so that it can't hide a requirement.
+  - A comment may span several lines. A `<!--` is ordinary text when it is in inline
+    code, is never closed, or is followed by another `<!--` before the next `-->`. That
+    way a forgotten `-->` can't hide a requirement.
+- A section starts at its `## ` heading and ends at the next `## ` heading. Headings of
+  other levels don't end it.
 - An FR ID is `FR-` and three digits. A US ID is `US-` and two digits. An ID counts
   only when no letter, digit or hyphen touches either end, so `NFR-001` is not
   `FR-001`.
@@ -78,11 +81,19 @@ none. Only the current PRD is read. Its version is the number in the file name, 
 
 - An FR with a missing or unknown priority counts as must-have.
 - When a file defines an ID more than once, the first definition counts.
+- A line that looks like a definition but doesn't have the exact format defines
+  nothing. Report it as `id-malformed`, so that a requirement is never lost silently:
+  - It is a list item or a heading that starts with `FR-` or `US-` and a digit, or any
+    other line that starts with them and has a colon right after the ID.
+  - To find the start, skip indentation, a checkbox or a tag in square brackets such as
+    `[new]`, and backticks, asterisks, underscores and square brackets around the ID.
+  - Examples are `- **FR-002**: `, `- [new] FR-002: `, `- FR-2: ` and `#### US-01: `.
 
 **Untraced project.** A project is untraced when its current PRD has no FR line. A
 PRD directly in `foundation/` belongs to no project and is also untraced. An untraced
-PRD gets `project-untraced` and no other finding. The roadmap of an untraced project
-only shows which changes belong to it, and never causes a finding.
+PRD gets `project-untraced` and no other finding, except that a project's PRD can also
+get `id-malformed`. The roadmap of an untraced project only shows which changes belong
+to it, and never causes a finding.
 
 **Roadmap.** The first table under `## At a glance` in the project's `roadmap.md`.
 Each row is an item.
@@ -90,6 +101,8 @@ Each row is an item.
 - Find the columns `ID`, `Change ID`, `PRD refs` and `Status` by name. The pipes at
   the start and end of a row are optional. If there is no table, or the first one lacks
   one of these columns, the roadmap has no items.
+- Ignore backticks, asterisks and underscores around a column name and around the value
+  in an `ID`, `Change ID` or `Status` cell. When the value is a link, use its text.
 - An item's requirements are the FR and US IDs written out in its `PRD refs` cell.
   Ranges are not expanded: `FR-001 to FR-003` names two requirements, not three.
 - When several items of a project have the same Change ID, the change's roadmap item
@@ -115,16 +128,22 @@ The frontmatter of `change.md` uses exactly one of these forms:
   must name a project whose roadmap has it, whatever the form.
 - `own` and `none` list no PRD IDs. Every FR and US on the change's roadmap item is
   then a `change-gap`, so these forms pass only when the item has none.
+- With the form `own`, only FR lines are definitions, so `### US-01: ` under
+  `## Requirements` is `id-malformed`.
 - `own` IDs are never compared with a PRD or a roadmap. An `FR-001` under
   `## Requirements` and an `FR-001` in a PRD are different requirements.
 
 ### Which project a change belongs to
 
-1. If one roadmap has its Change ID, that roadmap's project.
-2. If several roadmaps have it, the one of those projects that `project_slug` names.
+The first rule that applies counts:
+
+1. If no traced project's roadmap has its Change ID and `project_slug` names a traced
+   project, that project.
+2. If one roadmap has its Change ID, that roadmap's project.
+3. If several roadmaps have it, the one of those projects that `project_slug` names.
    If it names none of them, the change belongs to no single project. It then counts
    as belonging to an untraced project only when all of those projects are untraced.
-3. If no roadmap has it, the project that `project_slug` names, if any.
+4. If no roadmap has it, the project that `project_slug` names, if any.
 
 ### Order of checks
 
@@ -171,6 +190,7 @@ finding is never listed twice.
 | --- | --- | --- | --- |
 | `opt-in-invalid` | error | `.sdd.yml` | `tracing` is not a whole number of 1 or more, or it is 1 and `tracing_since` is missing or malformed |
 | `id-duplicate` | error | PRD or `change.md` | An ID is defined more than once in the same file |
+| `id-malformed` | error | PRD or `change.md` | A line looks like a definition of an FR or US but doesn't have the exact format |
 | `roadmap-gap` | error | roadmap | A must-have in the current PRD is in no roadmap item |
 | `id-unknown` | error | roadmap or `change.md` | An ID is not defined in the project's current PRD. Roadmap items with the status `done` are skipped |
 | `requirements-missing` | error | `change.md` | There is no `requirements` key and the change is not exempt, or the form is invalid |
@@ -191,7 +211,8 @@ finding is never listed twice.
 | `change-no-behaviour` | info | `change.md` | The form is `none` with a reason |
 
 - The ID of a finding is the FR or US it is about. For `item-not-started` it is the
-  roadmap item's ID, such as `S-01`. Other findings have no ID.
+  roadmap item's ID, such as `S-01`. For `id-malformed` it is the ID as written, such
+  as `FR-2`. Other findings have no ID.
 - For `item-not-started`, a change is active for an item when it has the item's Change
   ID and belongs to the item's project. A change that several roadmaps have, and whose
   `project_slug` names none of them, is active for all of those items.
