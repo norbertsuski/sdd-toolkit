@@ -48,8 +48,7 @@ Write the rules first, then samples that exercise every rule, then code that app
 ## Critical Implementation Details
 
 - **Sample marker name**: samples store the marker as `sdd.yml`, without the dot. The checker copies each sample to a temporary directory and renames the marker there. Never commit a file named `.sdd.yml` under `fixtures/` or `skills/`.
-- **ID matching**: `NFR-001` contains the text `FR-001`. An ID counts only when no letter, digit or hyphen touches either end.
-- **Code fences**: lines inside fenced code blocks are ignored in every file. Plans and PRDs often quote the template, including phase headings and `**Covers**:` lines.
+- **ID matching and quoted text**: `NFR-001` contains the text `FR-001`, and plans and PRDs often quote the template, including phase headings and `**Covers**:` lines. The contract's *Reading files* rules cover both.
 
 ## Phase 1: Write the format contract
 
@@ -77,15 +76,22 @@ tracing_since: 2026-12-08   # date the folder opted in
 
 - No `tracing` key means the folder is not traced and nothing is checked.
 - A whole number above 1 is a newer format: check nothing and say so. Any other value, or a missing or malformed `tracing_since`, is an invalid opt-in, and nothing else is checked.
-- Both layouts can opt in. In a per-app (legacy) folder the marker covers every app, and the rules run once per resolved `CONTEXT_ROOT`.
+- Both layouts can opt in. In a per-app (legacy) folder the marker covers every app, and the rules run once per resolved `CONTEXT_ROOT`. Opting in never adds a `layout` key to such a folder, because that would make it flat.
 - Skills that predate tracing ignore these keys and work as today. A change they create after the opt-in has no list, so the check reports it.
+
+*Reading files*
+
+- Fenced code blocks and HTML comments are ignored in every Markdown file.
+- An ID counts only when no letter, digit or hyphen touches either end, so `NFR-001` is not `FR-001`.
+- A value in `.sdd.yml` or frontmatter may be quoted and may be followed by a `#` comment.
 
 *Sources*
 
+- A project is a folder `foundation/<slug>/`, other than `foundation/archive/`, that holds a PRD.
 - Traced IDs are `FR-NNN` and `US-NN`. NFRs and section names are not traced.
 - An FR is defined by a line starting `- FR-NNN: `, and its priority is the `Priority: must-have` or `Priority: nice-to-have` on that line (any case for the first letter, text may follow). A missing or unknown priority counts as must-have. A US is defined by a `### US-NN: ` heading and always counts as must-have.
-- The current PRD is the highest-numbered `prd-vN.md`, or `prd.md` (version 1) when there is none.
-- A PRD with no FR line is untraced. So are its project and every change whose Change ID is in that project's roadmap.
+- The current PRD is the highest-numbered `prd-vN.md`, or `prd.md` (version 1) when there is none. The version comes from the file name.
+- A PRD with no FR line is untraced, and so is its project. A PRD directly in `foundation/` belongs to no project and is also untraced.
 - Roadmap references are the literal IDs in the `PRD refs` column of `## At a glance`. ID ranges are not expanded.
 - `foundation/archive/` is never read, and archived changes are never flagged.
 
@@ -97,9 +103,20 @@ tracing_since: 2026-12-08   # date the folder opted in
 | Its own | `requirements: own` | Every FR line under `## Requirements` in `change.md`, in the PRD line format |
 | None | `requirements: none` and `requirements_reason: <text>` | No behaviour to trace |
 
-- The list is written on one line. An empty list, `own` with no FR line, and `none` without a reason are all invalid.
-- A change whose Change ID is in a traced roadmap must carry that project's `project_slug`, including when its form is `none`.
-- A change with no `requirements` key is exempt when `created` is on or before `tracing_since`. A change that has the key is always checked.
+- The Change ID is the name of the change folder.
+- The list is written on one line. An empty list, an entry that is not an FR or US ID, `own` with no FR line, and `none` without a reason are all invalid.
+- A change whose Change ID is in a traced roadmap must carry that project's `project_slug`, whatever its form.
+- `own` and `none` list no PRD IDs. Every FR or US on the change's roadmap item is then a `change-gap`, so these forms pass only when the item has none. `own` IDs are never compared with a PRD or a roadmap, even when the text of the ID is the same.
+- A change belongs to the project whose roadmap has its Change ID. When no roadmap has it, it belongs to the project that `project_slug` names. When several roadmaps have it, `project_slug` chooses between them.
+
+Each change is checked in this order, and the first match ends the checks for that change:
+
+1. The folder has no `change.md`: it is not a change, so skip it.
+2. The change belongs to an untraced project and its form is not `own`: skip it without a finding.
+3. There is no `requirements` key: `change-exempt` when `created` is on or before `tracing_since`, otherwise `requirements-missing`. A missing or malformed `created` is not exempt.
+4. The list is invalid: `requirements-missing`.
+5. The project is missing or wrong: `project-invalid`.
+6. Otherwise, check the IDs and the coverage.
 
 *Plan*, an optional line in a phase block before its first `###` heading:
 
@@ -120,7 +137,7 @@ tracing_since: 2026-12-08   # date the folder opted in
 | `roadmap-gap` | error | roadmap | A must-have in the PRD is in no roadmap item |
 | `id-unknown` | error | roadmap or `change.md` | An ID is not defined in the current PRD. Roadmap items marked `done` are skipped |
 | `requirements-missing` | error | `change.md` | No list and not exempt, or an invalid list |
-| `project-invalid` | error | `change.md` | `project_slug` names no project, or is missing or wrong for a change in a traced roadmap |
+| `project-invalid` | error | `change.md` | `project_slug` names no project, is missing beside a list of IDs, or is missing or wrong for a change in a traced roadmap |
 | `change-gap` | error or warning | `change.md` | The roadmap item has an ID that the change does not list |
 | `plan-gap` | error or warning | `plan.md` | The change lists an ID that no phase covers |
 | `priority-missing` | warning | PRD or `change.md` | An FR has no valid priority |
@@ -129,7 +146,7 @@ tracing_since: 2026-12-08   # date the folder opted in
 | `plan-extra` | warning | `plan.md` | A phase covers an ID that the change does not list |
 | `folder-untraced` | info | `.sdd.yml` | The folder has not opted in |
 | `version-unsupported` | info | `.sdd.yml` | The folder uses a newer format version |
-| `project-untraced` | info | PRD | The PRD has no FR line |
+| `project-untraced` | info | PRD | The PRD has no FR line, or is directly in `foundation/` |
 | `project-no-roadmap` | info | PRD | The project has no roadmap yet, so roadmap coverage is not checked |
 | `item-not-started` | info | roadmap | A roadmap item that is not `done` has no active change |
 | `change-exempt` | info | `change.md` | No list, and created on or before the opt-in date |
@@ -137,7 +154,7 @@ tracing_since: 2026-12-08   # date the folder opted in
 | `change-no-behaviour` | info | `change.md` | The form is `none` with a reason |
 
 - `change-gap` and `plan-gap` are errors for a must-have and warnings for a nice-to-have.
-- An unknown ID gets `id-unknown` only, with no second finding for the same ID in the same change. A change reported as `requirements-missing` or `project-invalid` gets no coverage findings.
+- An unknown ID gets `id-unknown` only, with no second finding for the same ID in the same change.
 - The overall result is `fail` when there is any error. Otherwise it is `not-checked` when the folder has no traced project and no change with its own requirements. Otherwise it is `pass`. `pass` means no gaps were found in the documents, never that the code is done.
 
 *Compatibility*: readers ignore frontmatter and `.sdd.yml` keys they don't know. Adding an optional key keeps version 1; changing the meaning of an existing one needs version 2.
@@ -164,7 +181,7 @@ tracing_since: 2026-12-08   # date the folder opted in
 
 - Structure checks pass, including links to the new contract: `bash scripts/validate-structure.sh`
 - Orchestration checks still pass: `bash scripts/validate-orchestration-evals.sh`
-- No skill document still says the marker holds one key: `! grep -rnE "holds .layout:. only|carries .layout: flat. only|\(layout only\)|^one key:" skills`
+- No skill document still says the marker holds one key: `! grep -rnE "holds .layout:. only|carries .layout: flat. only|layout: flat.\) only|\(layout only\)|^one key:" skills`
 
 #### Manual Verification:
 
@@ -188,7 +205,7 @@ Create small sample folders that between them trigger every result code, plus th
 
 **Intent**: Give the CLI and the skills shared test cases. Each sample holds only the files and lines its rules need, and lives outside `skills/` so it is never copied into users' repos with the skills.
 
-**Contract**: One folder per row. Markers are named `sdd.yml`.
+**Contract**: One folder per row. Markers are named `sdd.yml`. No sample uses a Change ID from this repo's roadmap.
 
 | Sample | Contents | Result |
 | --- | --- | --- |
@@ -198,9 +215,9 @@ Create small sample folders that between them trigger every result code, plus th
 | `upgraded-per-app` | Opted-in per-app folder with two apps | pass |
 | `two-projects` | Two projects that both define `FR-001`, with different priorities and only one covered | fail |
 | `no-prd` | One change with its own requirements and one with none and a reason | pass |
-| `incomplete` | Every error except `opt-in-invalid`, including a missed FR and a missed US at each step, and each kind of invalid list | fail |
+| `incomplete` | Every error except `opt-in-invalid`, including a missed FR and a missed US at each step, each kind of invalid list, and an `own` and a `none` change whose roadmap items have IDs, with the `own` change reusing one of those IDs | fail |
 | `drifted` | Every warning and no errors, including a `prd-v2.md` newer than the roadmap | pass |
-| `prd-without-ids` | Opted in, with a PRD for an existing system that has US IDs but no FR IDs, and a later change without a list | not-checked |
+| `prd-without-ids` | Opted in, with a PRD for an existing system that has US IDs but no FR IDs, two later changes in its roadmap, one without a list and one with, a PRD directly in `foundation/`, and a change folder without `change.md` | not-checked |
 | `newer-version` | `tracing: 2` | not-checked |
 | `bad-opt-in` | `tracing: 1` without `tracing_since`, plus a gap that must stay unreported | fail |
 
@@ -218,7 +235,7 @@ Create small sample folders that between them trigger every result code, plus th
 
 **Intent**: Explain what each sample proves, the marker rename and the expected-result format, so that S-02 and S-07 can reuse the folders.
 
-**Contract**: Links to the contract for rules and does not repeat them. Says that other checks add their own `expected-<check>.tsv` beside this one.
+**Contract**: Links to the contract for rules and does not repeat them. Says that other checks add their own `expected-<check>.tsv` beside this one, and that `/sdd-impl-review-ci` matches any `context/changes/**/plan.md`, so it could pick a sample plan if this repo ever runs it.
 
 ### Success Criteria:
 
@@ -250,7 +267,7 @@ Apply the contract to the samples in code, and fail the build when the contract,
 
 **Intent**: Prove that the rules can be implemented and that the expected results are right. The header says it is a test aid for this repo, not the CLI, and should be retired once the S-02 CLI passes the same samples.
 
-**Contract**: Python 3.9 or later, standard library only, no network. With no argument it copies each sample to a temporary directory, renames the marker, compares the findings with `expected-tracing.tsv`, prints `ok:` or `FAIL:` with a diff per sample, and exits non-zero on any difference. With one argument, the path to a `context/` folder, it prints the findings in the same format and writes nothing. It also fails when:
+**Contract**: Python 3.9 or later, standard library only, no network. With no argument it copies each sample to a temporary directory, renames the marker, compares the findings with `expected-tracing.tsv`, prints `ok:` or `FAIL:` with a diff per sample, and exits non-zero on any difference. With one argument, the path to a `context/` folder, it prints the findings in the same format and writes nothing. It then exits 0 for `pass` or `not-checked`, 1 for `fail`, and 2 when the path is not a `context/` folder with a marker. With no argument it also fails when:
 
 - the codes in the contract's table differ from the codes in the script;
 - a code in the table appears in no expected result;
@@ -327,6 +344,11 @@ None. The samples are a few small text files.
 - Pull request 1 (v0.5.1) is merged, so start from an updated `main`, not from `fix/workflow-defects`.
 - `CLAUDE.md` and `context/` are not committed yet. Commit them before or with Phase 1, because Phase 3 edits `CLAUDE.md` and the executor records progress in this plan.
 
+## Follow-ups Before Anyone Can Opt In
+
+- `/sdd-roadmap` finds only `prd.md` when run without an argument, so it cannot clear a `roadmap-gap` caused by a newer `prd-vN.md`. S-01 makes it use the current PRD and checks the other skills that read only `prd.md`.
+- `/sdd-init` adds `layout: flat` to a marker that has no `layout` key, which turns a per-app folder into a flat one. Fix it in a separate change before S-01.
+
 ## References
 
 - Roadmap item F-01: `context/foundation/sdd-core/roadmap.md`
@@ -342,13 +364,13 @@ None. The samples are a few small text files.
 
 #### Automated
 
-- [ ] 1.1 Structure checks pass, including links to the new contract
-- [ ] 1.2 Orchestration checks still pass
-- [ ] 1.3 No skill document still says the marker holds one key
+- [x] 1.1 Structure checks pass, including links to the new contract
+- [x] 1.2 Orchestration checks still pass
+- [x] 1.3 No skill document still says the marker holds one key
 
 #### Manual
 
-- [ ] 1.4 The maintainer reads the contract end to end and finds no rule that can be read two ways
+- [x] 1.4 The maintainer reads the contract end to end and finds no rule that can be read two ways
 
 ### Phase 2: Build the sample folders
 

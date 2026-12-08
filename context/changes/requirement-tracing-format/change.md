@@ -1,7 +1,7 @@
 ---
 change_id: requirement-tracing-format
 title: Define the requirement tracing format and sample folders
-status: planned
+status: implementing
 created: 2026-12-08
 updated: 2026-12-08
 archived_at: null

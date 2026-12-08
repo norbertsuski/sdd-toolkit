@@ -21,6 +21,7 @@ A maintainer building the CLI or updating a skill can read one contract, run aga
 | Opt-in | `tracing: 1` and `tracing_since: <date>` in `.sdd.yml` | Already committed and shared by the team, and older skills ignore extra keys | Plan |
 | Changes without a list | Exempt if created on or before the opt-in date, otherwise an error | Old work never fails, but a forgotten list is caught | Plan |
 | Changes without a PRD | Define the format now: own requirements, or none with a reason | Small fixes need a valid form from day one; S-04 still builds the support | Plan |
+| `own` or `none` on a roadmap change | Passes only when the roadmap item has no FR or US | Neither form can be used to skip a PRD requirement | Plan review |
 | Folder layouts | Flat and per-app folders can both opt in | No migration tool exists for per-app folders | Plan |
 | What is traced | FR and US; each US counts as must-have | Acceptance criteria written only in stories are checked too | Plan |
 | Plan coverage | An optional `**Covers**:` line in each phase | Matches the existing `**Depends on**:` line and stays with the phase | Plan |
@@ -67,6 +68,8 @@ Samples store their marker as `sdd.yml`, without the dot. Otherwise every skill 
 
 - If someone overwrites `prd.md` and renumbers its requirements, the same ID can mean something new. The format can't detect that.
 - A list forgotten on the opt-in day itself is not caught.
+- `/sdd-roadmap` finds only `prd.md` by default, so it can't clear a gap caused by a newer `prd-vN.md`. S-01 has to fix this before anyone can opt in.
+- `/sdd-init` can mark a per-app folder as flat, which would silently turn its checks off. That needs a separate fix before S-01.
 - Stories often restate FRs, so plans may list the same work under both.
 - `sdd-pm-toolkit` has its own copy of the text saying `.sdd.yml` holds only `layout:`. Its skills ignore the new keys, but that text will be out of date.
 - The checker duplicates logic the CLI will have. Retire it once the S-02 CLI passes the same samples.

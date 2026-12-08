@@ -1,0 +1,197 @@
+# Requirement tracing: how requirement IDs travel from the PRD to the plan
+
+This is the single source of truth for format version 1. It defines how a
+`context/` folder opts in, how a change lists its requirements, how a plan shows
+which phase covers each one, and what a check must report.
+
+**Status:** format only. No skill writes these fields and no command checks them
+yet, so don't opt a folder in by hand.
+
+`CONTEXT_ROOT`, flat folders and per-app (legacy) folders are defined in
+`context-resolution.md`. Paths below are relative to `CONTEXT_ROOT` unless stated
+otherwise.
+
+## Opt-in
+
+A folder opts in with two top-level keys in its `.sdd.yml`:
+
+```yaml
+layout: flat
+tracing: 1                  # format version
+tracing_since: 2026-12-08   # date the folder opted in
+```
+
+Read `tracing` first:
+
+| `tracing` | Meaning |
+| --- | --- |
+| No key | The folder is not traced. Report `folder-untraced` and check nothing else. |
+| `1` | Traced with this version. `tracing_since` must be a valid `YYYY-MM-DD` date. If it is missing or malformed, report `opt-in-invalid` and check nothing else. |
+| A whole number above 1 | A newer format. Report `version-unsupported` and check nothing else. |
+| Anything else | Report `opt-in-invalid` and check nothing else. |
+
+- Both layouts can opt in. In a per-app folder the one marker covers every app,
+  and the rules run once for each app's `CONTEXT_ROOT`. The folder still gets one
+  overall result.
+- Opting in never adds a `layout` key to a per-app folder, because that would make
+  it flat.
+- Skills that predate tracing ignore these keys and work as before. A change they
+  create after the opt-in has no requirements, so the check reports it.
+
+## Reading files
+
+- Ignore fenced code blocks and HTML comments in every Markdown file.
+- An FR ID is `FR-` and three digits. A US ID is `US-` and two digits. An ID counts
+  only when no letter, digit or hyphen touches either end, so `NFR-001` is not
+  `FR-001`.
+- A value in `.sdd.yml` or in frontmatter may be in single or double quotes and may
+  be followed by a space and a `#` comment.
+- Ignore keys that this document doesn't define.
+
+## Projects, PRDs and roadmaps
+
+**Project.** A folder `foundation/<slug>/` that holds a PRD. `foundation/archive/`
+is never read, so an archived project is not a project.
+
+**Current PRD.** The `prd-vN.md` with the highest number, or `prd.md` when there is
+none. Only the current PRD is read. Its version is the number in the file name, and
+`prd.md` is version 1.
+
+**Requirements.** FRs and USs are traced. NFRs and section names are not.
+
+| Kind | Defined by a line that starts with | Priority |
+| --- | --- | --- |
+| FR | `- FR-NNN: ` | `Priority: must-have` or `Priority: nice-to-have` on the same line. The first letter of the value may be a capital, and text may follow it. |
+| US | `### US-NN: ` | Always must-have |
+
+- An FR with a missing or unknown priority counts as must-have.
+- When a file defines an ID more than once, the first definition counts.
+
+**Untraced project.** A project is untraced when its current PRD has no FR line.
+Its roadmap is not checked. A PRD directly in `foundation/` belongs to no project
+and is also untraced.
+
+**Roadmap.** The `## At a glance` table in the project's `roadmap.md`. An item's
+requirements are the FR and US IDs written out in its `PRD refs` cell. Ranges are
+not expanded: `FR-001 to FR-003` names two requirements, not three.
+
+## Change
+
+A change is a folder `changes/<change-id>/` with a `change.md`. The Change ID is the
+name of the folder. Archived changes are never checked.
+
+The frontmatter of `change.md` uses exactly one of these forms:
+
+| Form | Fields | Lists |
+| --- | --- | --- |
+| From a PRD | `project_slug: <slug>` and `requirements: [FR-002, US-01]` | IDs defined in that project's current PRD |
+| Its own | `requirements: own` | Every FR line under `## Requirements` in `change.md`, written as in a PRD |
+| None | `requirements: none` and `requirements_reason: <text>` | Nothing, because there is no behaviour to trace |
+
+- The list is written on one line. These are invalid: an empty list, an entry that
+  is not an FR or US ID, `own` with no FR line, `none` without a reason, and any
+  other value.
+- A change whose Change ID is in a traced project's roadmap must also have that
+  project's `project_slug`, whatever its form.
+- `own` and `none` list no PRD IDs. Every FR and US on the change's roadmap item is
+  then a `change-gap`, so these forms pass only when the item has none.
+- `own` IDs are never compared with a PRD or a roadmap. An `FR-001` under
+  `## Requirements` and an `FR-001` in a PRD are different requirements.
+
+### Which project a change belongs to
+
+1. If one roadmap has its Change ID, that roadmap's project.
+2. If several roadmaps have it, the one of those projects that `project_slug` names.
+   If it names none of them, the change counts as untraced only when all of those
+   projects are untraced.
+3. If no roadmap has it, the project that `project_slug` names, if any.
+
+### Order of checks
+
+Check each change in this order. The first match ends the checks for that change.
+
+1. The folder has no `change.md`. It is not a change, so skip it.
+2. The change belongs to an untraced project and its form is not `own`. Skip it
+   without a finding.
+3. There is no `requirements` key. Report `change-exempt` when `created` is on or
+   before `tracing_since`, otherwise `requirements-missing`. A change with a missing
+   or malformed `created` is not exempt.
+4. The form is invalid. Report `requirements-missing`.
+5. `project_slug` is missing or wrong. Report `project-invalid`.
+6. Otherwise, check the IDs and the coverage, and report everything that applies.
+
+## Plan
+
+A phase in `plan.md` may name the requirements it covers. The line is optional and
+goes between the `## Phase N: ` heading and the phase's first `###` heading, next to
+`**Depends on**:` when there is one:
+
+```markdown
+## Phase 1: Export the report
+
+**Covers**: FR-002, US-01
+
+### Overview
+```
+
+- A phase without the line covers no requirement. Several phases may cover the same
+  requirement.
+- A requirement is covered when at least one phase of that change's own plan names
+  it. Each change is judged separately, because several roadmap items can share a
+  requirement.
+- Coverage says where the work is planned. It never says that the work is built.
+
+## Results
+
+A check gives one overall result and a list of findings. A finding has a severity, a
+code, the file it is about and, where one applies, the ID it is about. The same
+finding is never listed twice.
+
+| Code | Severity | Reported on | When |
+| --- | --- | --- | --- |
+| `opt-in-invalid` | error | `.sdd.yml` | `tracing` is not a whole number of 1 or more, or it is 1 and `tracing_since` is missing or malformed |
+| `id-duplicate` | error | PRD or `change.md` | An ID is defined more than once in the same file |
+| `roadmap-gap` | error | roadmap | A must-have in the current PRD is in no roadmap item |
+| `id-unknown` | error | roadmap or `change.md` | An ID is not defined in the project's current PRD. Roadmap items with the status `done` are skipped |
+| `requirements-missing` | error | `change.md` | There is no `requirements` key and the change is not exempt, or the form is invalid |
+| `project-invalid` | error | `change.md` | `project_slug` names no project, is missing beside a list of IDs, or is missing or wrong for a change in a traced roadmap |
+| `change-gap` | error or warning | `change.md` | The change's roadmap item has an ID that the change does not list |
+| `plan-gap` | error or warning | `plan.md` | The change lists an ID that no phase covers |
+| `priority-missing` | warning | PRD or `change.md` | An FR has no valid priority |
+| `roadmap-outdated` | warning | roadmap | `prd_version` is missing or differs from the current PRD's version |
+| `change-extra` | warning | `change.md` | The change lists a PRD ID that its roadmap item does not have |
+| `plan-extra` | warning | `plan.md` | A phase covers an ID that the change does not list |
+| `folder-untraced` | info | `.sdd.yml` | The folder has not opted in |
+| `version-unsupported` | info | `.sdd.yml` | The folder uses a newer format version |
+| `project-untraced` | info | PRD | The PRD has no FR line, or is directly in `foundation/` |
+| `project-no-roadmap` | info | PRD | A traced project has no `roadmap.md` yet, so roadmap coverage is not checked |
+| `item-not-started` | info | roadmap | A roadmap item whose status is not `done` has no active change |
+| `change-exempt` | info | `change.md` | There is no `requirements` key, and the change was created on or before the opt-in date |
+| `change-not-planned` | info | `change.md` | The change lists requirements but has no `plan.md` yet |
+| `change-no-behaviour` | info | `change.md` | The form is `none` with a reason |
+
+- The ID of a finding is the FR or US it is about. For `item-not-started` it is the
+  roadmap item's ID, such as `S-01`. Other findings have no ID.
+- `change-gap` and `plan-gap` are errors for a must-have and warnings for a
+  nice-to-have.
+- When a roadmap item or a list of PRD IDs names an ID that the current PRD does not
+  define, that ID never gets `change-gap`, `change-extra` or `plan-gap`. This rule
+  does not apply to `own` IDs.
+- A change without a `plan.md` gets `change-not-planned` once, and no `plan-gap`.
+- `change-no-behaviour` is reported even when the change also has a `change-gap`, so
+  a reviewer always sees the claim.
+
+The overall result is the first of these that applies:
+
+1. `fail`: there is at least one error.
+2. `not-checked`: the folder has no traced project and no change with the form `own`.
+3. `pass`: everything else.
+
+`pass` means that no gaps were found in the documents. It never means that the code
+is done.
+
+## Compatibility
+
+- Folders without the `tracing` key keep working as they did before this format.
+- Adding an optional key keeps version 1. Changing the meaning of an existing key
+  needs version 2.
