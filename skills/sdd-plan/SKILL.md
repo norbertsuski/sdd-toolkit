@@ -51,6 +51,7 @@ Before any reading, identify what kinds of upstream artifacts the user passed in
 
 - **Frame brief** — path matches `$CONTEXT_ROOT/changes/<change-id>/frame.md` (legacy: `context/<app>/changes/<change-id>/frame.md`), or content begins with `# Frame Brief:` / contains a `## Reframed` section.
 - **Research doc** — path matches `$CONTEXT_ROOT/changes/<change-id>/research.md` (legacy: `context/<app>/changes/<change-id>/research.md`), or YAML frontmatter contains `topic:` and `researcher:` fields.
+- **Estimate** — path matches `$CONTEXT_ROOT/estimates/<slug>.md`, or YAML frontmatter contains an `estimate:` field. Written by `/sdd-estimate` before the work was approved.
 - **Existing plan** — path matches `$CONTEXT_ROOT/changes/<change-id>/plan.md` (legacy: `context/<app>/changes/<change-id>/plan.md`) (resume/refine mode — out of scope for this scaling logic).
 - **Task description only** — none of the above.
 
@@ -77,6 +78,14 @@ Before any reading, identify what kinds of upstream artifacts the user passed in
 - "Code References" section IS your codebase grounding — don't re-spawn Explore agents to find the same files.
 - "Architecture Insights" feed directly into "Current State Analysis."
 - Spawn sub-agents only to fill specific gaps research didn't cover (e.g., the exact files this plan will modify if research was broader).
+
+**When an estimate is present**, read it FULLY and use it as a head start, not as a settled design:
+
+- "Gaps", "Backend support" and "Affected code" tell you where to look. Compare the commits under `repos:` with the current ones and re-check references whose files changed since.
+- Treat "Assumptions" and "Open questions" as your first candidates for questions. Nobody has confirmed them.
+- An estimate does not change which row of the table applies. Within that row, skip questions it already answers with `file:line` evidence.
+- Work items are sizing units, not phases. Design the phases yourself, and do not copy days or weeks into `plan.md`.
+- Use the estimate's `<slug>` as the change-id unless the user names another one.
 
 #### Step 1.1: Read and research
 

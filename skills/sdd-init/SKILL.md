@@ -23,9 +23,19 @@ Read the optional `[target-dir]` argument. Set `ROOT = <target-dir>/context` (de
 
 If the directory exists, leave it untouched and note `present`. Otherwise create it with `mkdir -p "$ROOT"` and note `created`.
 
+Then check whether `ROOT` is a legacy per-app root (`ROOT/<app>/foundation/…`). This skill never converts one to flat, because the other skills would then look for its artifacts in the wrong place. The root is per-app when this prints `per-app`:
+
+```bash
+if ! grep -qE '^layout:' "$ROOT/.sdd.yml" 2>/dev/null && [ ! -d "$ROOT/foundation" ] &&
+  [ -n "$(find "$ROOT" -mindepth 2 -maxdepth 2 -type d \
+    \( -name foundation -o -name changes -o -name archive -o -name estimates \) \
+    -not -path "$ROOT/changes/*" -not -path "$ROOT/archive/*" -not -path "$ROOT/estimates/*")" ]
+then echo per-app; else echo flat; fi
+```
+
 ### Step 2: Scaffold `ROOT/README.md`
 
-If `ROOT/README.md` exists, leave it untouched and note `present`. Otherwise write it with this canonical content (embedded inline — no separate template file):
+If `ROOT/README.md` exists, leave it untouched and note `present`. If `ROOT` is per-app, don't write one, because the content below describes the flat layout; note `skipped`. Otherwise write it with this canonical content (embedded inline — no separate template file):
 
 ```
 # Context — Spec-Driven Development artifacts
@@ -35,6 +45,7 @@ Artifacts produced by the `/sdd-*` skills live here, in a flat layout:
     context/
     ├── foundation/         # cross-change living docs
     │   └── <project-slug>/ # shape-notes.md, prd.md, roadmap.md per project/feature
+    ├── estimates/          # /sdd-estimate results for requests not yet approved
     ├── changes/            # in-flight changes (<change-id>/: change.md, plan.md, …)
     └── archive/            # completed changes, moved here on archive
 
@@ -49,12 +60,14 @@ of this skill (a per-workspace subfolder under `context/`, no `layout:` key)
 remain readable — the entry skills still resolve the workspace subfolder and
 operate on them as before.
 
-## The three kinds
+## The four kinds
 
 - **foundation/** — cross-change living documents (product requirements, roadmap,
   tech-stack, glossary, lessons). Edit-in-place; when a doc is fully superseded, move it to
   `foundation/archive/YYYY-MM-DD-<doc>.md`. Shape/PRD/roadmap outputs are grouped per
   project/feature in a `<project-slug>/` subfolder.
+- **estimates/** — one file per request sized by `/sdd-estimate`, before anyone decided to build
+  it, plus `calibration.md` with how long finished work really took.
 - **changes/** — in-flight changes, one folder per change at `changes/<change-id>/`,
   identified by a `change.md` identity file. Holds research, frame, plan, reviews. Created
   via `/sdd-plan` (or `/sdd-new`).
@@ -77,13 +90,15 @@ Two separate files, two separate concerns:
 
 **`ROOT/.sdd.yml` (layout marker).** Idempotent:
 
-- If absent, create it fresh (see template below).
+- If absent, create it fresh (see template below). On a per-app root (Step 1), write only the
+  comment `# Set by /sdd-init. No layout key: this is a legacy per-app context root.`, so the
+  root can be discovered and still resolves as per-app.
 - If it already exists and has `layout:`, leave it untouched and note `present`. If it also
   still carries a stale `audience:` key from an older version of this skill, drop that key
   (audience now lives only in `.sdd.local.yml`) while leaving `layout:` and any other content
   alone.
 - If it exists but is missing `layout:` (a root written by an even older version of this
-  skill), backfill just that key.
+  skill), backfill just that key. On a per-app root, never add `layout:`; note `present`.
 
 ```yaml
 # Set by /sdd-init. layout: flat marks this as a flat context root (see
@@ -133,11 +148,11 @@ frontend/posting/context/.sdd.local.yml  [created|present]  (audience: <plain|te
 frontend/posting/context/.gitignore      [created|present]  (contains .sdd.local.yml)
 ```
 
-(With no target-dir argument, `ROOT` is simply `context/`.)
+(With no target-dir argument, `ROOT` is simply `context/`. On a per-app root, print `(per-app, no layout key)` on the `.sdd.yml` line.)
 
 Then a one-paragraph guide on the layout and where to look next:
 
-- This root is flat: `ROOT/{foundation,changes,archive}/`. A repo may have several roots; run `/sdd-init [dir]` again under another team directory to add one.
+- This root is flat: `ROOT/{foundation,changes,archive}/`. For a per-app root, say instead that it keeps its `ROOT/<app>/{foundation,changes,archive}/` layout, that the entry skills ask which app to use, and read `ROOT` in the next two points as `ROOT/<app>`. A repo may have several roots; run `/sdd-init [dir]` again under another team directory to add one.
 - Run `/sdd-shape` to start a new project/feature — it discovers the available roots (asking which to use if there's more than one), then creates `ROOT/foundation/<project-slug>/` lazily and shapes into it.
 - `/sdd-plan` creates `ROOT/changes/<change-id>/` for a single change; archiving moves a completed change to `ROOT/archive/`.
 
@@ -148,5 +163,5 @@ Stop. Do not chain into `/sdd-shape` or any other skill; the user runs those whe
 - **Idempotent.** Re-running `/sdd-init` on an initialized root is a no-op (with a status print). It must never overwrite existing content.
 - **Folders are lazy.** `/sdd-init` does not pre-create `ROOT/foundation/`, `ROOT/changes/`, or `ROOT/archive/`. The entry skills create them (and any per-project subfolder) the first time they write into this root.
 - **`lessons.md` and other foundation docs are not scaffolded here.** Those files are owned end-to-end by the skills that read and write them (e.g. `/sdd-lesson`, `/sdd-impl-review`'s triage branches), which self-bootstrap them under `ROOT/foundation/` on first use.
-- **`/sdd-init` writes only `layout: flat` to `ROOT/.sdd.yml`**, marking this directory as a discoverable flat context root. Optional tracing keys (`../sdd-shape/references/requirement-tracing.md`) are left alone. The file is committed and shared by the whole team. Written once (idempotent; `layout:` is backfilled onto older roots that predate it; a stale `audience:` key from an older version of this skill is dropped on the next run). Read by the entry skills to resolve `CONTEXT_ROOT`. See `../sdd-shape/references/context-resolution.md`.
+- **`/sdd-init` writes only `layout: flat` to `ROOT/.sdd.yml`**, marking this directory as a discoverable flat context root. Optional tracing keys (`../sdd-shape/references/requirement-tracing.md`) are left alone. The file is committed and shared by the whole team. Written once (idempotent; `layout:` is backfilled onto older flat roots that predate it, never onto per-app roots; a stale `audience:` key from an older version of this skill is dropped on the next run). Read by the entry skills to resolve `CONTEXT_ROOT`. See `../sdd-shape/references/context-resolution.md`.
 - **`ROOT/.sdd.local.yml` carries the per-operator `audience:` preference** (`plain` | `technical`). It is gitignored and never committed — each teammate answers the audience question once, in their own clone, and the answer stays local to them. `/sdd-init` creates `ROOT/.gitignore` (containing `.sdd.local.yml`) alongside it so the file can never accidentally land in version control. `audience:` here is the sole source of the operator's voice preference — there is no committed override; every audience-aware skill reads it (or asks once if absent). See `../sdd-shape/references/plain-mode.md` for the full audience resolution order.

@@ -95,7 +95,7 @@ The shaping/PRD skills apply two defaults, auto-adapted per repo:
 
 Every artifact lives under a resolved **`CONTEXT_ROOT`** — a `context/` directory (anywhere in the repo) that carries a `.sdd.yml` marker. A repo may hold several roots (e.g. one per team directory); the entry skills discover all of them and let the user pick one, then every downstream skill inherits the resolved `CONTEXT_ROOT`. `/sdd-shape` runs this resolution once per session. Full discovery/pick mechanics and the flat-vs-legacy distinction live in `../sdd-shape/references/context-resolution.md` — see "Where the artifacts live" below.
 
-**Installed in this repo (28):** the full family. The core spine (`sdd-init → sdd-shape → sdd-prd → sdd-roadmap → sdd-plan → sdd-implement → sdd-archive`); the stack steps between PRD and roadmap (`sdd-tech-stack-selector` + `sdd-bootstrapper` for greenfield, `sdd-stack-assess` + `sdd-health-check` for brownfield); the per-change prep helpers (`sdd-new`, `sdd-frame`, `sdd-research`) that feed `/sdd-plan`; the plan-quality gate `sdd-plan-review`; three execution variants of `/sdd-implement` (`sdd-tdd` test-first, `sdd-e2e` browser-level, `sdd-goal-implement` unattended); the review steps (`sdd-impl-review` locally, `sdd-impl-review-ci` in CI); the phased test-rollout orchestrator `sdd-test-plan`; the per-change Agent Factory `sdd-run` (drives one change from its current state through strategy-selected execution — single-agent by default, scoped serial workers over a dependency DAG when the plan’s phases are provably independent); the project-level factory `sdd-project-run` (drives a whole project from its current stage: routes missing shape/PRD/stack/roadmap prep to the owning skills, then executes ready roadmap items one at a time through `/sdd-run`, re-evaluating the roadmap on impactful discoveries); `sdd-mr` to open the merge request; `sdd-archive-project` to close out a whole project; `sdd-map` to draw the roadmap dependency graph; `sdd-lesson` to bank a recurring rule; and `sdd-help` itself (this map).
+**Installed in this repo (29):** the full family. The core spine (`sdd-init → sdd-shape → sdd-prd → sdd-roadmap → sdd-plan → sdd-implement → sdd-archive`); the stack steps between PRD and roadmap (`sdd-tech-stack-selector` + `sdd-bootstrapper` for greenfield, `sdd-stack-assess` + `sdd-health-check` for brownfield); the per-change prep helpers (`sdd-new`, `sdd-frame`, `sdd-research`) that feed `/sdd-plan`; the plan-quality gate `sdd-plan-review`; three execution variants of `/sdd-implement` (`sdd-tdd` test-first, `sdd-e2e` browser-level, `sdd-goal-implement` unattended); the review steps (`sdd-impl-review` locally, `sdd-impl-review-ci` in CI); the phased test-rollout orchestrator `sdd-test-plan`; the per-change Agent Factory `sdd-run` (drives one change from its current state through strategy-selected execution — single-agent by default, scoped serial workers over a dependency DAG when the plan’s phases are provably independent); the project-level factory `sdd-project-run` (drives a whole project from its current stage: routes missing shape/PRD/stack/roadmap prep to the owning skills, then executes ready roadmap items one at a time through `/sdd-run`, re-evaluating the roadmap on impactful discoveries); the standalone estimator `sdd-estimate` (weeks per platform for a request nobody has approved yet); `sdd-mr` to open the merge request; `sdd-archive-project` to close out a whole project; `sdd-map` to draw the roadmap dependency graph; `sdd-lesson` to bank a recurring rule; and `sdd-help` itself (this map).
 
 **Handling uninstalled hand-offs.** A skill may occasionally name a `/sdd-*` command that isn't installed in a given project. When a hand-off names a command that isn't available, say so plainly — the conceptual step still exists in the method, the slash command just isn't in this project. Do not pretend an uninstalled command will run. (`/sdd-plan` runs even without a `/sdd-frame` or `/sdd-research` doc — those upstream artifacts just reduce how many questions it asks.)
 
@@ -104,6 +104,7 @@ Every artifact lives under a resolved **`CONTEXT_ROOT`** — a `context/` direct
 | Skill          | Consumes                       | Produces                                  | Use it when                                                | Skip it when                                                            |
 | -------------- | ------------------------------ | ----------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `/sdd-init`    | nothing                        | a `context/` root (+ root README); per-project/per-change folders created lazily | You want a `context/` root set up up-front           | Already scaffolded (it's idempotent — re-running is a no-op)            |
+| `/sdd-estimate` | a document, ticket, design or pasted text + the existing code | `<CONTEXT_ROOT>/estimates/<slug>.md` (gaps, backend needs, weeks per platform) | Someone needs a number in weeks before deciding to build | The work is approved (`/sdd-plan`); there is only a vague idea (`/sdd-shape`); no codebase yet |
 | `/sdd-shape`   | an idea / rough notes          | `<CONTEXT_ROOT>/foundation/<slug>/shape-notes.md` | Starting a project or shaping a meaningful change to one   | A single bug/refactor too small for a PRD; you already have a PRD       |
 | `/sdd-prd`     | `shape-notes.md` (or raw notes) | `<CONTEXT_ROOT>/foundation/<slug>/prd.md`         | Shaping notes are ready and you want a PRD on disk         | Still ideating (run `/sdd-shape`); you want hand-edits to an existing PRD |
 | `/sdd-tech-stack-selector` | `prd.md` (greenfield) | `<CONTEXT_ROOT>/foundation/tech-stack.md` (starter hand-off) | Greenfield: the PRD is written and you need to pick a starter/stack | Brownfield (use `/sdd-stack-assess`); no PRD yet |
@@ -147,6 +148,9 @@ Within a resolved `CONTEXT_ROOT`, shape/PRD/roadmap outputs are grouped **per pr
 │       ├── prd.md                # /sdd-prd
 │       ├── prd-vN.md             # versioned PRD saves (collision resolution)
 │       └── roadmap.md            # /sdd-roadmap (sibling of prd.md, per project)
+├── estimates/                     # /sdd-estimate (requests not yet approved)
+│   ├── <slug>.md                 # one estimate per request
+│   └── calibration.md            # how long finished work really took
 ├── changes/                       # in-flight per-change folders
 │   └── <change-id>/
 │       ├── change.md             # /sdd-plan creates it; /sdd-implement advances its status
@@ -166,7 +170,7 @@ The project slug is derived from the project name: lowercase, each run of non-al
 First, classify the argument (if any):
 
 - **No argument** → run **Branch A** (getting-started walkthrough). Do **not** probe what's in progress.
-- **Argument is a skill name or topic** (`init`, `shape`, `prd`, `roadmap`, `plan`, `implement`, or a question like "difference between shape and prd") → run **Branch B** (targeted answer).
+- **Argument is a skill name or topic** (`init`, `estimate`, `shape`, `prd`, `roadmap`, `plan`, `implement`, or a question like "difference between shape and prd") → run **Branch B** (targeted answer).
 - **Argument is a project slug** (e.g. `brickworks-personalisations`) **or a status/"where am I" request** → run **Branch C** (state probe).
 
 When the argument is ambiguous, prefer Branch B for a single word that matches a skill name, otherwise Branch C. Run exactly one branch.
@@ -192,6 +196,8 @@ Present this as a numbered walkthrough (the table and pipeline above are the ref
   (Run /sdd-init first only if no context/ root exists yet — it's idempotent.
    /sdd-shape will ask which root — and, for a legacy root, which app — this belongs to,
    or detect it from your cwd.)
+
+  Only need to know how long something would take? /sdd-estimate <document or link>
 
   Already mid-flight on something? Run /sdd-help <project-slug> to see where it stands.
   Want the whole chain driven for you? /sdd-project-run — it walks these same steps
@@ -274,7 +280,7 @@ Always stop after reporting. This skill never runs the recommended command for t
 ## Guardrails
 
 1. **Read-only.** `/sdd-help` never writes, edits, moves, or deletes a file. If the user wants to *do* a step, point at the owning skill and stop. Probes are `find`/`test`/`ls`/`Read` only.
-2. **Be honest about what's installed.** All 28 commands in the family are available here: `sdd-init`, `sdd-shape`, `sdd-prd`, `sdd-tech-stack-selector`, `sdd-bootstrapper`, `sdd-stack-assess`, `sdd-health-check`, `sdd-roadmap`, `sdd-map`, `sdd-test-plan`, `sdd-new`, `sdd-frame`, `sdd-research`, `sdd-plan`, `sdd-plan-review`, `sdd-implement`, `sdd-tdd`, `sdd-e2e`, `sdd-goal-implement`, `sdd-run`, `sdd-project-run`, `sdd-impl-review`, `sdd-impl-review-ci`, `sdd-mr`, `sdd-lesson`, `sdd-archive`, `sdd-archive-project`, and `sdd-help`. If the workflow's natural next step is ever a `/sdd-*` command that isn't installed in a given project, name it as part of the method but state clearly that it isn't installed — never imply it will run.
+2. **Be honest about what's installed.** All 29 commands in the family are available here: `sdd-init`, `sdd-estimate`, `sdd-shape`, `sdd-prd`, `sdd-tech-stack-selector`, `sdd-bootstrapper`, `sdd-stack-assess`, `sdd-health-check`, `sdd-roadmap`, `sdd-map`, `sdd-test-plan`, `sdd-new`, `sdd-frame`, `sdd-research`, `sdd-plan`, `sdd-plan-review`, `sdd-implement`, `sdd-tdd`, `sdd-e2e`, `sdd-goal-implement`, `sdd-run`, `sdd-project-run`, `sdd-impl-review`, `sdd-impl-review-ci`, `sdd-mr`, `sdd-lesson`, `sdd-archive`, `sdd-archive-project`, and `sdd-help`. If the workflow's natural next step is ever a `/sdd-*` command that isn't installed in a given project, name it as part of the method but state clearly that it isn't installed — never imply it will run.
 3. **One recommendation, not a menu.** Like `/sdd-roadmap`'s hand-off, end with a single "next move" and a one-line reason, not a list the user has to triage. They can ask for alternatives.
 4. **Don't re-derive the schema.** This skill explains; it doesn't re-document the PRD schema. For schema detail, point at `sdd-shape/references/prd-schema.md`.
 5. **Mirror the user's language.** If the user asks in Polish, answer in Polish (translate section names: `Open Questions` → `Otwarte pytania`, etc.), matching the family's language convention.

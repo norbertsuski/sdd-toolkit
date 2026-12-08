@@ -6,7 +6,7 @@ Source repo of the **sdd-skills** Claude Code plugin (Spec-Driven Development: i
 
 - `.claude-plugin/plugin.json` — plugin manifest (name `sdd-skills`, `version`).
 - `.claude-plugin/marketplace.json` — marketplace `sdd-toolkit`; one plugin with `source: "./"` (repo root is the plugin).
-- `skills/sdd-*/SKILL.md` — one folder per skill (28 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`).
+- `skills/sdd-*/SKILL.md` — one folder per skill (29 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`).
 - `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh` — the only automated checks.
 - `.github/workflows/validate.yml` — CI; runs exactly those two scripts on push to `main` and on PRs.
 - No `tests/` dir, no package.json, no Makefile. `.claude/` is gitignored.
@@ -24,7 +24,7 @@ Both must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with 
 
 - Frontmatter is only `name` and `description`, within the first 5 lines of `SKILL.md`. `name` must equal the folder name and be prefixed `sdd-`. Descriptions say what the skill does, give trigger phrases (English, often Polish too) and where it sits in the chain ("Use AFTER /sdd-x, BEFORE /sdd-y").
 - Shared material is referenced by relative path across skills, e.g. `../sdd-shape/references/context-resolution.md`, `plain-mode.md`, `prd-schema.md`. Those links must also work after users `cp -R` the `sdd-*` folders into Codex/Cursor skill dirs, so keep links relative, never absolute or plugin-root-based.
-- Skills read/write artifacts under the user's `$CONTEXT_ROOT` (the `context/` folder: `changes/`, `foundation/<slug>/`, `archive/`). Path resolution is defined once in `sdd-shape/references/context-resolution.md`; reuse it instead of hardcoding paths.
+- Skills read/write artifacts under the user's `$CONTEXT_ROOT` (the `context/` folder: `changes/`, `foundation/<slug>/`, `estimates/`, `archive/`). Path resolution is defined once in `sdd-shape/references/context-resolution.md`; reuse it instead of hardcoding paths.
 - Orchestration contracts live in `skills/sdd-run/references/` (execution profiles, run-result contract, verification freshness, worker contract, log format) and `skills/sdd-project-run/references/` (project state, project-log format, `eval-cases.md`). Layer boundary: `/sdd-run` = one change; `/sdd-project-run` = whole roadmap and the only caller of `/sdd-run`.
 - Bootstrapper config (`sdd-bootstrapper/references/bootstrapper-config.yaml`) must only name starters present in `sdd-tech-stack-selector/references/starter-registry.yaml`.
 
@@ -32,7 +32,7 @@ Both must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with 
 
 `validate-structure.sh` enforces most of this; extend it when you add a new cross-skill contract.
 
-1. New skill folder -> bump the skill count (currently 28) in `README.md` (`(N \`sdd-*\` skills)` plus a table row `| \`sdd-name\` |`) and in `skills/sdd-help/SKILL.md` (`Installed in this repo (N)`, `All N commands`, and a mention of the skill).
+1. New skill folder -> bump the skill count (currently 29) in `README.md` (`(N \`sdd-*\` skills)` plus a table row `| \`sdd-name\` |`) and in `skills/sdd-help/SKILL.md` (`Installed in this repo (N)`, `All N commands`, and a mention of the skill).
 2. Changing orchestration wording: the validator greps for exact phrases (e.g. "Agent Factory for a Single Change", "sole writer", "ends the session awaiting merge", "FACTORY RESULT"). Rewording them breaks CI; update the script in the same change.
 3. New roadmap-state/eval behaviour -> add a case row to `skills/sdd-project-run/references/eval-cases.md` (IDs like `PS-01`, `MR-02`) and, if the transition is deterministic, to `validate-orchestration-evals.sh`.
 4. Starter changes: registry `cmd_template` must match its `cwd_strategy` and have a row in `sdd-bootstrapper/references/scaffold-merge.md`.

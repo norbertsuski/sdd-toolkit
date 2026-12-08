@@ -126,7 +126,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - What happens when an old Codex or Cursor copy meets an upgraded folder (Open Roadmap Question 2)? — Owner: user. Block: no.
-- **Risk:** IDs stop at the roadmap today, so the north star has nothing to check below that level until this lands. It must not add questions to the normal flow. Before anyone can opt in, `/sdd-roadmap` must read the current PRD rather than only `prd.md`, and `/sdd-init` must stop marking per-app folders as flat (a separate fix).
+- **Risk:** IDs stop at the roadmap today, so the north star has nothing to check below that level until this lands. It must not add questions to the normal flow. Before anyone can opt in, `/sdd-roadmap` must read the current PRD rather than only `prd.md`.
 - **Status:** proposed
 
 ### S-02: Report uncovered requirements
