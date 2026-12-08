@@ -1,6 +1,6 @@
 {
   "name": "sdd-skills",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Spec-driven development (SDD) skill family for Claude Code: idea → PRD → roadmap → plan → implement → review, with Agent Factory and Project Factory orchestrators",
   "author": {
     "name": "Norbert Suski"
