@@ -1,14 +1,14 @@
-# sdd-toolkit — Spec-Driven Development for Claude Code, Codex & Cursor
+# Specbound — Spec-Driven Development for Claude Code, Codex & Cursor
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![validate](https://github.com/norbertsuski/sdd-toolkit/actions/workflows/validate.yml/badge.svg)](https://github.com/norbertsuski/sdd-toolkit/actions/workflows/validate.yml)
+[![validate](https://github.com/norbertsuski/specbound/actions/workflows/validate.yml/badge.svg)](https://github.com/norbertsuski/specbound/actions/workflows/validate.yml)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)
 ![Codex skills](https://img.shields.io/badge/Codex-skills-412991)
 ![Cursor skills](https://img.shields.io/badge/Cursor-skills-black)
 
 **Turn an idea into a PRD, a roadmap, a phased plan and verified, reviewed code — with AI coding agents that follow the spec instead of drifting from it.**
 
-AI coding agents write code fast, but on anything bigger than a single prompt they lose the thread: requirements get guessed, plans live only in chat history, and nobody checks the result against what was asked. **sdd-toolkit** is a Claude Code plugin (also usable as native Agent Skills in OpenAI Codex and Cursor) that makes the spec the source of truth. Every step writes a plain Markdown artifact into a `context/` folder in your repo, and the next step reads it. Requirements, decisions and progress survive across sessions, agents and teammates.
+AI coding agents write code fast, but on anything bigger than a single prompt they lose the thread: requirements get guessed, plans live only in chat history, and nobody checks the result against what was asked. **Specbound** is a Claude Code plugin (also usable as native Agent Skills in OpenAI Codex and Cursor) that makes the spec the source of truth. Every step writes a plain Markdown artifact into a `context/` folder in your repo, and the next step reads it. Requirements, decisions and progress survive across sessions, agents and teammates.
 
 - **29 `/sdd-*` skills** covering the full lifecycle: discovery → PRD → tech stack → roadmap → research → plan → implement (TDD / E2E) → review → merge request → archive.
 - **Greenfield and brownfield.** Start from an idea, or assess and evolve an existing codebase (stack assessment, health check, test rollout).
@@ -33,7 +33,7 @@ flowchart LR
 ## Contents
 
 - [Quickstart](#quickstart)
-- [Install](#install) · [Update](#update) · [Local testing](#local-testing-no-install) · [Install for Cursor](#install-for-cursor) · [Install for Codex](#install-for-codex)
+- [Install](#install) · [Renamed from sdd-toolkit](#renamed-from-sdd-toolkit) · [Update](#update) · [Local testing](#local-testing-no-install) · [Install for Cursor](#install-for-cursor) · [Install for Codex](#install-for-codex)
 - [The SDD skills](#the-sdd-skills)
 - [The Agent Factory (`/sdd-run`)](#the-agent-factory-sdd-run)
 - [The Project Factory (`/sdd-project-run`)](#the-project-factory-sdd-project-run)
@@ -44,8 +44,8 @@ flowchart LR
 In Claude Code (using Codex or Cursor? see [Install for Codex](#install-for-codex) / [Install for Cursor](#install-for-cursor), and type `$sdd-…` instead of `/sdd-…` in Codex):
 
 ```
-/plugin marketplace add https://github.com/norbertsuski/sdd-toolkit.git
-/plugin install sdd-skills@sdd-toolkit
+/plugin marketplace add https://github.com/norbertsuski/specbound.git
+/plugin install specbound@specbound
 ```
 
 Then, in any project:
@@ -61,14 +61,27 @@ Then, in any project:
 
 Unsure where you are? `/sdd-help <project>` reports the current stage and the single next command.
 
-This repo is a Claude Code plugin marketplace. It currently ships one plugin, **sdd-skills**: the spec-driven development (SDD) skill family (29 `sdd-*` skills), including two orchestration layers, the `/sdd-run` Agent Factory (one change) and the `/sdd-project-run` Project Factory (a whole project).
+This repo is a Claude Code plugin marketplace. It currently ships one plugin, **specbound**: the spec-driven development (SDD) skill family (29 `sdd-*` skills), including two orchestration layers, the `/sdd-run` Agent Factory (one change) and the `/sdd-project-run` Project Factory (a whole project).
 
 ## Install
 
 ```
-/plugin marketplace add https://github.com/norbertsuski/sdd-toolkit.git
-/plugin install sdd-skills@sdd-toolkit
+/plugin marketplace add https://github.com/norbertsuski/specbound.git
+/plugin install specbound@specbound
 ```
+
+### Renamed from sdd-toolkit
+
+Until 0.7.0 this project was the `sdd-toolkit` marketplace with the `sdd-skills` plugin. The skills kept their names (`/sdd-*`), so only the install changes. If you installed the old one, swap it once:
+
+```
+/plugin uninstall sdd-skills@sdd-toolkit
+/plugin marketplace remove sdd-toolkit
+/plugin marketplace add https://github.com/norbertsuski/specbound.git
+/plugin install specbound@specbound
+```
+
+Your `context/` folders need no changes. Codex and Cursor copies keep the same `sdd-*` folder names: copy them again from the new repo to update.
 
 ## Update
 
@@ -83,7 +96,7 @@ This repo is a Claude Code plugin marketplace. It currently ships one plugin, **
 Run Claude Code in any project with this repo as a plugin dir:
 
 ```
-claude --plugin-dir /path/to/sdd-toolkit
+claude --plugin-dir /path/to/specbound
 ```
 
 ## Install for Cursor
@@ -103,11 +116,11 @@ still resolve — Cursor discovers skills recursively):
 ```
 # global (all projects)
 mkdir -p ~/.cursor/skills
-cp -R /path/to/sdd-toolkit/skills/sdd-* ~/.cursor/skills/
+cp -R /path/to/specbound/skills/sdd-* ~/.cursor/skills/
 
 # or per project
 mkdir -p .cursor/skills
-cp -R /path/to/sdd-toolkit/skills/sdd-* .cursor/skills/
+cp -R /path/to/specbound/skills/sdd-* .cursor/skills/
 ```
 
 That's it — Cursor picks them up on the next start. Invoke a skill by typing `/`
@@ -124,7 +137,7 @@ globally for all projects (~/.cursor/skills/)? Use my answer as DEST.
 
 Then:
 1. Get the source: use my local clone of
-   https://github.com/norbertsuski/sdd-toolkit.git if I have one open, otherwise
+   https://github.com/norbertsuski/specbound.git if I have one open, otherwise
    clone it to a temp directory.
 2. Copy every `skills/sdd-*` folder into DEST, preserving each folder's structure
    (its SKILL.md and any references/ subfolder) so cross-skill relative links like
@@ -139,7 +152,7 @@ Notes:
   reads. To make a skill command-only (no automatic activation), add
   `disable-model-invocation: true` to its `SKILL.md` frontmatter.
 - Cursor can also import remote skills via **Customize → Remote Rule (GitHub)** with
-  this repo's URL (https://github.com/norbertsuski/sdd-toolkit); the `cp -R` above
+  this repo's URL (https://github.com/norbertsuski/specbound); the `cp -R` above
   (or a local clone) works too.
 
 ## Install for Codex
@@ -159,11 +172,11 @@ resolving:
 ```
 # global (all projects)
 mkdir -p ~/.agents/skills
-cp -R /path/to/sdd-toolkit/skills/sdd-* ~/.agents/skills/
+cp -R /path/to/specbound/skills/sdd-* ~/.agents/skills/
 
 # or per project
 mkdir -p .agents/skills
-cp -R /path/to/sdd-toolkit/skills/sdd-* .agents/skills/
+cp -R /path/to/specbound/skills/sdd-* .agents/skills/
 ```
 
 Restart Codex to pick them up. In Codex, skills are invoked with `$` instead of `/`:
@@ -308,7 +321,7 @@ bash scripts/validate-orchestration-evals.sh
 python3 scripts/validate-tracing-samples.py
 ```
 
-If sdd-toolkit helps you ship, a ⭐ on GitHub helps other people find it.
+If Specbound helps you ship, a ⭐ on GitHub helps other people find it.
 
 ## License
 

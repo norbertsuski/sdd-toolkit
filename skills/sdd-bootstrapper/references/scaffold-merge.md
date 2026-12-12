@@ -55,7 +55,7 @@ Sequence:
 
 ## Strategy: git-clone
 
-Used by starters whose `cmd_template` starts with `git clone` (e.g., `sdd-astro-starter`).
+Used by starters whose `cmd_template` starts with `git clone` (a template repository). No registry starter uses it today; it stays for template-repo starters added later.
 
 Sequence:
 
@@ -129,7 +129,7 @@ CLI failure is the only HARD-STOP in the skill. Pre-scaffold staleness, post-sca
 
 - **`{pm}` omitted from hand-off**: fall back to the card's `toolchain.package_manager`. Every card whose `cmd_template` contains `{pm}` carries one (`go`, with `toolchain: {}`, has no `{pm}` in its template).
 - **`cmd_template` with no `{pm}` placeholder**: ignore the package_manager field for this run (e.g., `cargo new {name} --bin --edition 2024` does not need a JS package manager). Stage the resolved value in the verification log anyway for audit-trail completeness.
-- **`{name}` appears more than once in `cmd_template`**: substitute every occurrence. The sdd-astro-starter template (`git clone <url> {name} && cd {name} && {pm} install`) is the canonical example; `spring` uses it twice as artifactId and archive `baseDir`.
+- **`{name}` appears more than once in `cmd_template`**: substitute every occurrence. `spring` is the canonical example: it uses it twice, as artifactId and archive `baseDir`. A `git-clone` template (`git clone <url> {name} && cd {name} && {pm} install`) does the same.
 - **Name rejected by the ecosystem**: `project_name` is kebab-case starting with a letter, so `{name}` is a valid npm/Cargo/Go/Maven/.NET name and `{module}` a valid Python/Dart identifier. Bootstrapper does not re-validate or repair the name. A residual collision (e.g., `{module}` = `test` or `django`, which `django-admin` refuses as it shadows an importable module; a Dart reserved word for `flutter`) surfaces as a non-zero CLI exit and takes the HARD-STOP path.
 - **`cmd_template` carries a chained `&&`**: run the whole template as one shell invocation. Bootstrapper does not split on `&&` — it lets the shell handle the chain. Failure of any segment surfaces as a non-zero overall exit code, which the HARD-STOP path handles correctly.
 
@@ -155,7 +155,6 @@ Every registry starter, resolved for `project_name: recipe-fridge` (`{module}` =
 
 | starter_id | cwd_strategy | Runs in | Resolved invocation |
 | --- | --- | --- | --- |
-| `sdd-astro-starter` | git-clone | `.bootstrap-scaffold/` | `git clone https://github.com/przeprogramowani/sdd-astro-starter recipe-fridge && cd recipe-fridge && npm install` |
 | `next` | subdir-then-move | `.bootstrap-scaffold/` | `npx create-next-app@latest recipe-fridge --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm` |
 | `astro` | subdir-then-move | `.bootstrap-scaffold/` | `npm create astro@latest -- recipe-fridge --template basics --install --git --yes` |
 | `vite-react` | subdir-then-move | `.bootstrap-scaffold/` | `npm create vite@latest recipe-fridge -- --template react-ts` |

@@ -30,7 +30,7 @@
 ---
 recommended_defaults:
   web:
-    js: sdd-astro-starter
+    js: next
     python: django
     ruby: rails
     java: spring
@@ -49,7 +49,7 @@ recommended_defaults:
     dotnet: dotnet
     php: laravel
   saas:
-    js: sdd-astro-starter
+    js: next
     python: django
     ruby: rails
     java: spring
@@ -69,41 +69,6 @@ recommended_defaults:
 
 starters:
   # === JS / TypeScript family ===
-
-  sdd-astro-starter:
-    name: "SDD Astro Starter (Astro + Supabase + Cloudflare)"
-    language_family: js
-    description: >
-      Astro 6 (meta-framework + API routes) + React 19 (UI components / interactive islands) +
-      TypeScript (project-wide explicit contracts) + Tailwind CSS 4 (utility-class styling) +
-      Supabase (PostgreSQL + auth + storage + TypeScript SDK) + Cloudflare Pages/Workers/KV
-      (deployment + edge runtime via @astrojs/cloudflare). Opinionated full-stack starter
-      pinned to a single agent-friendly stack across UI, data, auth, and deploy.
-    fit:
-      - "solo learner with weak preference; web/SaaS product type"
-      - "auth + database + edge deploy out of the box"
-      - "<3-month timeline with shipping-first discipline"
-      - "TypeScript-first; explicit Zod schemas at boundaries"
-    gotchas:
-      - "edge runtime constrains long-running tasks; queue or external worker for heavy jobs"
-      - "Supabase RLS must be configured early or auth gaps creep in"
-    agent_friendly:
-      typed: true
-      convention_based: true
-      popular_in_training: true
-      well_documented: true
-    stars: 50000
-    last_updated: 2026-05-01
-    docs_url: "https://github.com/przeprogramowani/sdd-astro-starter"
-    for: [web-app, saas, full-stack, website]
-    tags: [astro, react, typescript, supabase, cloudflare, opinionated]
-    toolchain:
-      package_manager: npm
-      runtime_version: "node 22"
-    cmd_template: "git clone https://github.com/przeprogramowani/sdd-astro-starter {name} && cd {name} && {pm} install"
-    deployment_defaults: [cloudflare-pages, vercel, fly]
-    bootstrapper_confidence: first-class
-    alternatives_to_consider: [astro, next, t3]
 
   next:
     name: "Next.js"
@@ -133,7 +98,7 @@ starters:
     cmd_template: 'npx create-next-app@latest {name} --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-{pm}'
     deployment_defaults: [vercel, cloudflare-pages, fly, self-host]
     bootstrapper_confidence: verified
-    alternatives_to_consider: [sdd-astro-starter, t3, react-router]
+    alternatives_to_consider: [t3, react-router]
 
   astro:
     name: "Astro"
@@ -161,7 +126,7 @@ starters:
     cmd_template: "npm create astro@latest -- {name} --template basics --install --git --yes"
     deployment_defaults: [cloudflare-pages, vercel, netlify]
     bootstrapper_confidence: verified
-    alternatives_to_consider: [sdd-astro-starter, next]
+    alternatives_to_consider: [next]
 
   vite-react:
     name: "Vite + React"
@@ -298,7 +263,7 @@ starters:
     cmd_template: "npx create-react-router@latest {name} --yes --package-manager {pm}"
     deployment_defaults: [cloudflare-pages, vercel, fly, self-host]
     bootstrapper_confidence: verified
-    alternatives_to_consider: [sdd-astro-starter, next, t3]
+    alternatives_to_consider: [next, t3]
 
   t3:
     name: "T3 Stack"
@@ -326,7 +291,7 @@ starters:
     cmd_template: "npx create-t3-app@latest {name} --CI --tailwind --trpc --drizzle --appRouter --biome --dbProvider sqlite"
     deployment_defaults: [vercel, cloudflare-pages, fly]
     bootstrapper_confidence: verified
-    alternatives_to_consider: [sdd-astro-starter, next]
+    alternatives_to_consider: [next]
 
   expo:
     name: "Expo (React Native)"

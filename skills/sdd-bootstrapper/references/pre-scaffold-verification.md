@@ -26,7 +26,7 @@ npm view <package> time.modified
 
 Then run the GitHub check below.
 
-If the package name cannot be derived from `cmd_template` (e.g., `cmd_template` starts with `git clone` — the `sdd-astro-starter` case), skip the npm step and run only the GitHub check.
+If the package name cannot be derived from `cmd_template` (e.g., a `git-clone` starter whose `cmd_template` starts with `git clone`), skip the npm step and run only the GitHub check.
 
 ### Non-JS starters
 

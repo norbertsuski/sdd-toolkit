@@ -133,7 +133,7 @@ The Q0 default is **editorial, not silent**: name the recommended starter up fro
 
 ### Step 3 — Decide
 
-Load `references/decision-flow.md` and `references/agent-friendly-criteria.md`. Load `references/starter-registry.yaml` and read only the cards relevant to the constrained candidate set (filtered by `language_family` and `product_type` per the decision flow Step A) — not all 25 entries, to keep the prompt cost down.
+Load `references/decision-flow.md` and `references/agent-friendly-criteria.md`. Load `references/starter-registry.yaml` and read only the cards relevant to the constrained candidate set (filtered by `language_family` and `product_type` per the decision flow Step A) — not all 28 entries, to keep the prompt cost down.
 
 Execute the decision flow:
 

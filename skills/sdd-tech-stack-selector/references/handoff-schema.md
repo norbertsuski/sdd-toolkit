@@ -42,7 +42,7 @@ hints:                          # required object; subfields below
 
 The key from `references/starter-registry.yaml` `starters:` map. The validator (`scripts/validate-structure.sh`) ensures bootstrapper only references keys present in this registry; tech-stack-selector is the source of truth.
 
-Examples: `sdd-astro-starter`, `next`, `t3`, `fastapi`, `django`, `rails`, `spring`, `laravel`, `go`, `rust`, `expo`, `flutter`, `dotnet`.
+Examples: `next`, `t3`, `astro`, `fastapi`, `django`, `rails`, `spring`, `laravel`, `go`, `rust`, `expo`, `flutter`, `dotnet`.
 
 ### `package_manager` (string, optional — may be omitted)
 
@@ -163,7 +163,7 @@ The set is intentionally fixed. Free-text features the user names beyond these f
 
 Exactly one heading: `## Why this stack`.
 
-One paragraph, ≤ 200 words, summarizing how PRD priors + residual answers led to the chosen starter. Cite 2–3 load-bearing factors (e.g., "solo + short timeline + has_auth → battle-tested + popular community → Astro+Supabase+Cloudflare wins on agent-friendly + bootstrapper-verified"). No bulleted lists, no subsections, no code blocks — bootstrapper does not parse this paragraph; it exists for human readers.
+One paragraph, ≤ 200 words, summarizing how PRD priors + residual answers led to the chosen starter. Cite 2–3 load-bearing factors (e.g., "solo + short timeline + has_auth → battle-tested + popular community → Next.js wins on agent-friendly + bootstrapper-verified"). No bulleted lists, no subsections, no code blocks — bootstrapper does not parse this paragraph; it exists for human readers.
 
 Rich rationale (alternatives considered, Socratic moments, quality gate analysis) stays in the conversation transcript only. The file is intentionally lean.
 
@@ -171,13 +171,13 @@ Rich rationale (alternatives considered, Socratic moments, quality gate analysis
 
 ```yaml
 ---
-starter_id: sdd-astro-starter
+starter_id: next
 package_manager: npm
 project_name: recipe-fridge
 hints:
   language_family: js
   team_size: solo
-  deployment_target: cloudflare-pages
+  deployment_target: vercel
   ci_provider: github-actions
   ci_default_flow: auto-deploy-on-merge
   bootstrapper_confidence: verified
@@ -194,11 +194,11 @@ hints:
 ## Why this stack
 
 A solo learner shipping a recipe-matching MVP in 1 week with auth and an LLM
-suggestion step needs a battle-tested, agent-friendly starter that handles
-auth + database + edge deploy out of the box. Astro+Supabase+Cloudflare is the
+suggestion step needs a battle-tested, agent-friendly starter. Next.js is the
 recommended default for `(web, js)` and clears all four agent-friendly gates;
 its bootstrapper confidence is verified, so scaffolding will be smooth. Auth
-and AI feature flags are set; payments and realtime are out of scope per PRD
+and AI feature flags are set, so planning picks the auth and database pieces
+the starter leaves out; payments and realtime are out of scope per PRD
 non-goals. CI runs on GitHub Actions with auto-deploy-on-merge — what the
 starter ships with.
 ```
