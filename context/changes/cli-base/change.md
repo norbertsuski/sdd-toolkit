@@ -1,7 +1,7 @@
 ---
 change_id: cli-base
 title: Create the installable CLI base
-status: planned
+status: implementing
 created: 2026-12-12
 updated: 2026-12-12
 archived_at: null

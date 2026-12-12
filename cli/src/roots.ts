@@ -1,0 +1,187 @@
+// Context-root discovery, as skills/sdd-shape/references/context-resolution.md defines it.
+// Read-only: this module only lists folders, stats paths and reads .sdd.yml markers.
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { CliError } from "./output.ts";
+
+const MARKER = ".sdd.yml";
+
+/** Folder names the reference's `find` command skips, at any depth. */
+export const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(["node_modules", ".git", "dist", "build", ".next", "coverage"]);
+
+/** The F-01 checker's rule (scripts/validate-tracing-samples.py): any line starting `layout:` + blanks + `flat`. */
+const FLAT_LINE = /^layout:[ \t]*flat/m;
+
+export type Layout = "flat" | "legacy";
+
+export interface Root {
+  /** Relative to the search root, with `/` separators; `.` is the search root itself. */
+  path: string;
+  layout: Layout;
+  /** A legacy root's app folders, sorted; always empty for a flat root. */
+  apps: string[];
+  nearest: boolean;
+}
+
+export interface Warning {
+  code: string;
+  path: string;
+  message: string;
+}
+
+export interface Discovery {
+  /** Absolute real path of the folder the walk started from. */
+  searchRoot: string;
+  roots: Root[];
+  warnings: Warning[];
+}
+
+/** Byte order of the UTF-8 encoding, so sorting is identical on every platform and locale. */
+export function byteOrder(a: string, b: string): number {
+  return Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+}
+
+function lstat(target: string): fs.Stats | undefined {
+  return fs.lstatSync(target, { throwIfNoEntry: false });
+}
+
+function isFolder(target: string): boolean {
+  return fs.statSync(target, { throwIfNoEntry: false })?.isDirectory() === true;
+}
+
+function isSameOrInside(child: string, parent: string): boolean {
+  if (child === parent) return true;
+  const prefix = parent.endsWith(path.sep) ? parent : parent + path.sep;
+  return child.startsWith(prefix);
+}
+
+function depth(folder: string): number {
+  return folder.split(path.sep).filter((part) => part !== "").length;
+}
+
+function errorText(error: unknown): string {
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" ? code : error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The folder the walk starts from: `--dir` when given, else the nearest ancestor of cwd
+ * that contains `.git` (a folder, or a file in a worktree), else cwd. Returned as a real path.
+ */
+export function searchStart(cwd: string, dir: string | undefined): string {
+  if (dir !== undefined) {
+    const resolved = path.resolve(cwd, dir);
+    if (dir === "" || !isFolder(resolved)) {
+      throw new CliError("bad-dir", `--dir '${dir}' is not a folder`);
+    }
+    try {
+      fs.accessSync(resolved, fs.constants.R_OK | fs.constants.X_OK);
+    } catch {
+      throw new CliError("bad-dir", `--dir '${dir}' cannot be read`);
+    }
+    return fs.realpathSync(resolved);
+  }
+  let folder = cwd;
+  for (;;) {
+    if (lstat(path.join(folder, ".git")) !== undefined) return fs.realpathSync(folder);
+    const parent = path.dirname(folder);
+    if (parent === folder) return fs.realpathSync(cwd);
+    folder = parent;
+  }
+}
+
+function readLayout(root: string, relative: string, warnings: Warning[]): Layout {
+  let text = "";
+  try {
+    text = fs.readFileSync(path.join(root, MARKER), "utf8");
+  } catch (error) {
+    warnings.push({
+      code: "unreadable-marker",
+      path: relative === "." ? MARKER : `${relative}/${MARKER}`,
+      message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`,
+    });
+  }
+  return FLAT_LINE.test(text) || isFolder(path.join(root, "foundation")) ? "flat" : "legacy";
+}
+
+/** What the shell glob `R/*\/` lists: non-hidden entries that are folders (or links to folders). */
+function readApps(root: string, relative: string, warnings: Warning[]): string[] {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(root, { withFileTypes: true });
+  } catch (error) {
+    warnings.push({ code: "unreadable-folder", path: relative, message: `cannot list apps (${errorText(error)})` });
+    return [];
+  }
+  return entries
+    .filter((entry) => !entry.name.startsWith("."))
+    .filter((entry) => entry.isDirectory() || (entry.isSymbolicLink() && isFolder(path.join(root, entry.name))))
+    .map((entry) => entry.name)
+    .sort(byteOrder);
+}
+
+/**
+ * Marks the nearest root: the deepest root whose parent folder is cwd or one of its
+ * ancestors. A root that contains cwd counts at its own depth, so it beats a sibling
+ * with the same parent. A tie between different roots marks none.
+ */
+function markNearest(roots: Root[], searchRoot: string, cwd: string): void {
+  let best: Root | undefined;
+  let bestScore = -1;
+  let tied = false;
+  for (const root of roots) {
+    const absolute = path.join(searchRoot, root.path);
+    const parent = path.dirname(absolute);
+    if (!isSameOrInside(cwd, parent)) continue;
+    const score = isSameOrInside(cwd, absolute) ? depth(absolute) : depth(parent);
+    if (score > bestScore) {
+      best = root;
+      bestScore = score;
+      tied = false;
+    } else if (score === bestScore) {
+      tied = true;
+    }
+  }
+  if (best !== undefined && !tied) best.nearest = true;
+}
+
+/** Finds every context root under the search start. Never writes anything. */
+export function discover(cwd: string, dir: string | undefined): Discovery {
+  const searchRoot = searchStart(cwd, dir);
+  const realCwd = fs.realpathSync(cwd);
+  const roots: Root[] = [];
+  const warnings: Warning[] = [];
+
+  try {
+    fs.readdirSync(searchRoot);
+  } catch (error) {
+    throw new CliError("unreadable-start", `cannot read the search folder ${searchRoot} (${errorText(error)})`);
+  }
+
+  const pending: string[] = [searchRoot];
+  for (let folder = pending.pop(); folder !== undefined; folder = pending.pop()) {
+    const relative = path.relative(searchRoot, folder).split(path.sep).join("/") || ".";
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(folder, { withFileTypes: true });
+    } catch (error) {
+      warnings.push({ code: "unreadable-folder", path: relative, message: `skipped (${errorText(error)})` });
+      continue;
+    }
+    for (const entry of entries) {
+      if (entry.name === MARKER && !entry.isDirectory()) {
+        const layout = readLayout(folder, relative, warnings);
+        roots.push({ path: relative, layout, apps: layout === "legacy" ? readApps(folder, relative, warnings) : [], nearest: false });
+      }
+      // Dirent does not follow links: a symlinked folder is a link here and is never entered.
+      if (entry.isDirectory() && !EXCLUDED_FOLDERS.has(entry.name)) {
+        pending.push(path.join(folder, entry.name));
+      }
+    }
+  }
+
+  roots.sort((a, b) => byteOrder(a.path, b.path));
+  warnings.sort((a, b) => byteOrder(a.path, b.path) || byteOrder(a.code, b.code));
+  markNearest(roots, searchRoot, realCwd);
+  return { searchRoot, roots, warnings };
+}

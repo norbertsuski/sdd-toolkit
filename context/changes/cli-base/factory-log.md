@@ -1,0 +1,26 @@
+# Factory Log — cli-base
+
+> Append-only orchestration event ledger written by /sdd-run. Execution truth is plan.md ## Progress; retry, verification-source, and project-impact events are crash-safety inputs.
+
+## Run 1 — 2026-12-12
+
+- **Mode**: attended
+- **Entry state**: planned, 0/26 progress rows done, no plan review. Plan review run inline first (REVISE → SOUND after 6 fixes, `reviews/plan-review.md`).
+- **Plan fingerprint**: `sha256:6fac62de082f` (after review fixes)
+- **Strategy**: single-agent
+- **Why**: P1 → P2 → P3 → P4 is a pure chain. The phases share files (`package.json` in P1/P3/P4, `cli/src/main.ts` in P1/P2, `validate-structure.sh`, `README.md`), so independence test 1 fails everywhere. Attended run, executed inline.
+
+### Phases
+
+| Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
+|---|---|---|---|---|---|---|
+| P1 CLI skeleton and build | inline | deep | inherited / high | done | 0 | bc29e60 |
+| P2 `specbound roots` | inline | standard | inherited / medium | done | 0 | 9326204 |
+| P3 Skill, shared reference and docs | inline | standard | inherited / medium | done | 0 | 8741bae |
+
+### Execution profile decisions
+
+- `P1 — profile=deep; tier=strong; model=inherited; effort=high; context=broad (carrier=inline, advisory); verification=independent; why=first package, build and output/exit contract in the repo; every later phase builds on it`
+- `P2 — profile=standard; tier=standard; model=inherited; effort=medium; context=scoped (carrier=inline, advisory); verification=independent; why=bounded discovery logic in one module, rules fixed by context-resolution.md and the F-01 checker`
+- `P3 — profile=standard; tier=standard; model=inherited; effort=medium; context=scoped (carrier=inline, advisory); verification=independent; why=docs plus a shared reference contract that later skills follow`
+- `P4 — profile=standard; tier=standard; model=inherited; effort=medium; context=scoped (carrier=inline, advisory); verification=independent; why=CI matrix and validator checks; known patterns in existing files`
