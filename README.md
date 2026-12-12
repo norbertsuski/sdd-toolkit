@@ -343,7 +343,7 @@ Issues and pull requests are welcome. Before opening a PR, run the same checks C
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
 python3 scripts/validate-tracing-samples.py
-npm ci && npm run typecheck && npm test && npm run check:bundle
+npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
 ```
 
 The CLI's source is TypeScript in `cli/`; contributors need Node.js 22.18 or later. After changing `cli/src`, run `npm run build` and commit the regenerated `skills/sdd-cli/scripts/specbound.mjs`.

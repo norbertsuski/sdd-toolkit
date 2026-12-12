@@ -19,7 +19,8 @@
     "build": "node cli/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test 'cli/test/*.test.ts'",
-    "check:bundle": "node cli/build.mjs --check"
+    "check:bundle": "node cli/build.mjs --check",
+    "check:offline": "node cli/check-offline.mjs"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

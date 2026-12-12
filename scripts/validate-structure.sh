@@ -7,8 +7,9 @@
 #   bash scripts/validate-structure.sh
 #
 # Exits non-zero on any failure. Extend this file when adding a skill or a
-# cross-skill contract. CI also runs validate-orchestration-evals.sh and
-# validate-tracing-samples.py.
+# cross-skill contract. CI also runs validate-orchestration-evals.sh,
+# validate-tracing-samples.py and the CLI job (npm checks on Linux and macOS).
+# This script needs only bash, grep and sed (python3 optional), never Node.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -307,7 +308,40 @@ markers=$(find fixtures skills -name .sdd.yml)
   && ok "no real .sdd.yml marker under fixtures/ or skills/" \
   || err "real .sdd.yml marker found: $markers"
 
-# --- 15. CI runs every validator ----------------------------------------
+# --- 15. the CLI package, plugin and bundle stay in sync -----------------
+# One bundled file serves the plugin, Codex/Cursor copies and npm installs.
+# See skills/sdd-cli/SKILL.md and cli/build.mjs.
+BUNDLE=skills/sdd-cli/scripts/specbound.mjs
+json_version() { grep -m1 -E '^[[:space:]]*"version":' "$1" | sed -E 's/.*"version":[[:space:]]*"([^"]*)".*/\1/'; }
+plugin_version=$(json_version .claude-plugin/plugin.json)
+package_version=$( [[ -f package.json ]] && json_version package.json )
+[[ -n "$package_version" && "$package_version" == "$plugin_version" ]] \
+  && ok "package.json version matches plugin.json ($plugin_version)" \
+  || err "package.json version '$package_version' does not match .claude-plugin/plugin.json '$plugin_version' (bump both, then npm run build)"
+grep -qF "\"specbound\": \"$BUNDLE\"" package.json 2>/dev/null \
+  && ok "package.json bin.specbound points at $BUNDLE" \
+  || err "package.json bin.specbound must be \"$BUNDLE\""
+if [[ -f "$BUNDLE" ]]; then
+  [[ "$(head -1 "$BUNDLE")" == "#!/usr/bin/env node" ]] \
+    && ok "$BUNDLE starts with the node shebang" \
+    || err "$BUNDLE does not start with #!/usr/bin/env node"
+  grep -qF "\"$package_version\"" "$BUNDLE" \
+    && ok "$BUNDLE was built at version $package_version" \
+    || err "$BUNDLE does not carry version $package_version (run npm run build and commit it)"
+else
+  err "$BUNDLE is missing (run npm run build and commit it)"
+fi
+grep -q '"dependencies"' package.json 2>/dev/null \
+  && err "package.json has runtime dependencies; the CLI must have none" \
+  || ok "package.json has no runtime dependencies"
+grep -qE '"(prepare|preinstall|install|postinstall)"[[:space:]]*:' package.json 2>/dev/null \
+  && err "package.json has an install-time script; a git install must not build anything" \
+  || ok "package.json has no install-time scripts"
+[[ ! -e bin ]] \
+  && ok "no top-level bin/ (claude.ai and Cowork refuse plugins that have one)" \
+  || err "top-level bin/ exists; claude.ai and Cowork refuse plugins that have one"
+
+# --- 16. CI runs every validator ----------------------------------------
 CI_FILE=.github/workflows/validate.yml
 [[ -f "$CI_FILE" ]] \
   && grep -qF "run: bash scripts/validate-structure.sh" "$CI_FILE" \
@@ -316,6 +350,13 @@ CI_FILE=.github/workflows/validate.yml
   && [[ -f scripts/validate-orchestration-evals.sh && -f scripts/validate-tracing-samples.py ]] \
   && ok "GitHub Actions runs the structure, orchestration and tracing checks" \
   || err "$CI_FILE does not run all three validators"
+[[ -f "$CI_FILE" ]] \
+  && grep -qE "^  cli:" "$CI_FILE" \
+  && grep -qF "run: npm test" "$CI_FILE" \
+  && grep -qF "run: npm run check:bundle" "$CI_FILE" \
+  && grep -qF "run: npm run check:offline" "$CI_FILE" \
+  && ok "GitHub Actions runs the CLI tests, bundle check and offline guard" \
+  || err "$CI_FILE has no cli job running npm test, npm run check:bundle and npm run check:offline"
 
 echo
 if [[ $fail -eq 0 ]]; then

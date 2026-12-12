@@ -402,27 +402,27 @@ None for users: no existing skill or `context/` file changes behaviour. The one 
 
 #### Automated
 
-- [x] 3.1 Structure validator passes with 30 skills
-- [x] 3.2 Orchestration evals pass
-- [x] 3.3 `--version` matches `.claude-plugin/plugin.json`
-- [x] 3.4 Bundle check passes after the version bump
+- [x] 3.1 Structure validator passes with 30 skills — 8741bae
+- [x] 3.2 Orchestration evals pass — 8741bae
+- [x] 3.3 `--version` matches `.claude-plugin/plugin.json` — 8741bae
+- [x] 3.4 Bundle check passes after the version bump — 8741bae
 
 #### Manual
 
-- [x] 3.5 Claude Code loads `sdd-cli` and runs the bundle by path
-- [x] 3.6 A `cp -R` copy of the skills runs the bundle (Codex/Cursor path)
-- [x] 3.7 `SKILL.md` and `running-the-cli.md` re-read end to end; relative links resolve
+- [x] 3.5 Claude Code loads `sdd-cli` and runs the bundle by path — 8741bae
+- [x] 3.6 A `cp -R` copy of the skills runs the bundle (Codex/Cursor path) — 8741bae
+- [x] 3.7 `SKILL.md` and `running-the-cli.md` re-read end to end; relative links resolve — 8741bae
 
 ### Phase 4: CI and guards
 
 #### Automated
 
-- [ ] 4.1 All validators pass locally
-- [ ] 4.2 Offline guard passes on the bundle
-- [ ] 4.3 Offline guard catches an added `node:https` import
+- [x] 4.1 All validators pass locally
+- [x] 4.2 Offline guard passes on the bundle
+- [x] 4.3 Offline guard catches an added `node:https` import
 - [ ] 4.4 All four `cli` matrix jobs and `validate-sdd-contracts` green on the pull request
 
 #### Manual
 
 - [ ] 4.5 `npm install -g github:norbertsuski/specbound` works on a clean machine after merge
-- [ ] 4.6 A deliberate version mismatch makes `validate-structure.sh` fail clearly
+- [x] 4.6 A deliberate version mismatch makes `validate-structure.sh` fail clearly

@@ -9,9 +9,9 @@ Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: id
 - `skills/sdd-*/SKILL.md` — one folder per skill (30 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
 - `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
 - `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
-- `.github/workflows/validate.yml` — CI; runs exactly those three scripts on push to `main` and on PRs.
+- `.github/workflows/validate.yml` — CI on push to `main` and on PRs: `validate-sdd-contracts` runs those three scripts; `cli` runs typecheck, tests, the bundle check, the offline guard and an install smoke test on {ubuntu, macos} × {Node 22, newest LTS}.
 - `package.json` (name `specbound`, `private`, zero runtime dependencies) and `package-lock.json` — the repo's only package. `bin.specbound` points at `skills/sdd-cli/scripts/specbound.mjs`.
-- `cli/src/` — CLI source (TypeScript, erasable syntax only); `cli/test/` — `node:test` tests that run the committed bundle; `cli/build.mjs` — esbuild bundler (`--check` compares instead of writing).
+- `cli/src/` — CLI source (TypeScript, erasable syntax only); `cli/test/` — `node:test` tests that run the committed bundle; `cli/build.mjs` — esbuild bundler (`--check` compares instead of writing); `cli/check-offline.mjs` — fails if the bundle can reach the network or start processes.
 - `skills/sdd-cli/scripts/specbound.mjs` — the generated, committed bundle that the plugin, Codex/Cursor copies and `npm install -g github:norbertsuski/specbound` all run.
 - No `tests/` dir, no Makefile. `.claude/` and `node_modules/` are gitignored.
 
@@ -21,7 +21,7 @@ Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: id
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
 python3 scripts/validate-tracing-samples.py
-npm ci && npm run typecheck && npm test && npm run check:bundle
+npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
 ```
 
 All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line needs Node.js 22.18 or later; the validators need only bash and Python. Try the plugin live with `claude --plugin-dir /path/to/specbound`.

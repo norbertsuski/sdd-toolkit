@@ -13,3 +13,32 @@ jobs:
       - run: bash scripts/validate-structure.sh
       - run: bash scripts/validate-orchestration-evals.sh
       - run: python3 scripts/validate-tracing-samples.py
+
+  cli:
+    name: cli (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: ['22', 'lts/*']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check:bundle
+      - run: npm run check:offline
+      - name: Install smoke test
+        run: |
+          npm pack
+          npm install -g ./specbound-*.tgz
+          expected=$(node -p 'require("./package.json").version')
+          actual=$(specbound --version)
+          echo "specbound --version: $actual (package.json: $expected)"
+          test "$actual" = "$expected"
+          specbound roots --json
