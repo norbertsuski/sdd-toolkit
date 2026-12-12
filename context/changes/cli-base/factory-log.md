@@ -14,6 +14,7 @@
 
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
+| P1 CLI skeleton and build | inline | deep | inherited / high | done | 0 | bc29e60 |
 
 ### Execution profile decisions
 

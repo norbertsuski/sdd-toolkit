@@ -10,11 +10,12 @@ import {
   printText,
   reportError,
 } from "./output.ts";
+import { rootsCommand } from "./commands/roots.ts";
 import { VERSION } from "./version.ts";
 
 const MIN_NODE_MAJOR = 22;
 
-const COMMANDS: Command[] = [];
+const COMMANDS: Command[] = [rootsCommand];
 
 const GLOBAL_OPTIONS = {
   json: { type: "boolean" },

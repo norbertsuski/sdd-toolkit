@@ -373,30 +373,30 @@ None for users: no existing skill or `context/` file changes behaviour. The one 
 
 #### Automated
 
-- [x] 1.1 Typecheck passes: `npm run typecheck`
-- [x] 1.2 Tests pass: `npm test`
-- [x] 1.3 Committed bundle matches the source: `npm run check:bundle`
-- [x] 1.4 Bundle runs with no `node_modules` and prints the `package.json` version
-- [x] 1.5 `package.json` has no `dependencies` and no `prepare`/`install`/`postinstall` scripts
-- [x] 1.6 Repo validators still pass
+- [x] 1.1 Typecheck passes: `npm run typecheck` — bc29e60
+- [x] 1.2 Tests pass: `npm test` — bc29e60
+- [x] 1.3 Committed bundle matches the source: `npm run check:bundle` — bc29e60
+- [x] 1.4 Bundle runs with no `node_modules` and prints the `package.json` version — bc29e60
+- [x] 1.5 `package.json` has no `dependencies` and no `prepare`/`install`/`postinstall` scripts — bc29e60
+- [x] 1.6 Repo validators still pass — bc29e60
 
 #### Manual
 
-- [x] 1.7 `npm pack --dry-run` lists only `package.json`, `README.md`, `LICENSE` and the bundle
-- [x] 1.8 The bundle reads as plain JavaScript with the generated-file comment at the top
+- [x] 1.7 `npm pack --dry-run` lists only `package.json`, `README.md`, `LICENSE` and the bundle — bc29e60
+- [x] 1.8 The bundle reads as plain JavaScript with the generated-file comment at the top — bc29e60
 
 ### Phase 2: `specbound roots`
 
 #### Automated
 
-- [ ] 2.1 Typecheck, tests and bundle check pass
-- [ ] 2.2 `specbound roots --json` in this repo lists `context` as flat and nearest, and nothing under `fixtures/`
-- [ ] 2.3 Repo validators pass, including the tracing samples
+- [x] 2.1 Typecheck, tests and bundle check pass
+- [x] 2.2 `specbound roots --json` in this repo lists `context` as flat and nearest, and nothing under `fixtures/`
+- [x] 2.3 Repo validators pass, including the tracing samples
 
 #### Manual
 
-- [ ] 2.4 `specbound roots` agrees with a skill's discovery step on a multi-root repo
-- [ ] 2.5 Text output is readable; `--json` parses with `jq`
+- [x] 2.4 `specbound roots` agrees with a skill's discovery step on a multi-root repo
+- [x] 2.5 Text output is readable; `--json` parses with `jq`
 
 ### Phase 3: Skill, shared reference and docs
 

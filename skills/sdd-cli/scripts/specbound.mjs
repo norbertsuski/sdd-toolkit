@@ -23,6 +23,10 @@ function printText(text) {
   process.stdout.write(text.endsWith("\n") ? text : `${text}
 `);
 }
+function printWarning(message) {
+  process.stderr.write(`specbound: warning: ${message}
+`);
+}
 function reportError(json, command, error) {
   if (json) {
     printJson({
@@ -37,12 +41,173 @@ function reportError(json, command, error) {
   return EXIT_NOT_RUN;
 }
 
+// cli/src/roots.ts
+import * as fs from "node:fs";
+import * as path from "node:path";
+var MARKER = ".sdd.yml";
+var EXCLUDED_FOLDERS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", ".next", "coverage"]);
+var FLAT_LINE = /^layout:[ \t]*flat/m;
+function byteOrder(a, b) {
+  return Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+}
+function lstat(target) {
+  return fs.lstatSync(target, { throwIfNoEntry: false });
+}
+function isFolder(target) {
+  return fs.statSync(target, { throwIfNoEntry: false })?.isDirectory() === true;
+}
+function isSameOrInside(child, parent) {
+  if (child === parent) return true;
+  const prefix = parent.endsWith(path.sep) ? parent : parent + path.sep;
+  return child.startsWith(prefix);
+}
+function depth(folder) {
+  return folder.split(path.sep).filter((part) => part !== "").length;
+}
+function errorText(error) {
+  const code = error.code;
+  return typeof code === "string" ? code : error instanceof Error ? error.message : String(error);
+}
+function searchStart(cwd, dir) {
+  if (dir !== void 0) {
+    const resolved = path.resolve(cwd, dir);
+    if (dir === "" || !isFolder(resolved)) {
+      throw new CliError("bad-dir", `--dir '${dir}' is not a folder`);
+    }
+    try {
+      fs.accessSync(resolved, fs.constants.R_OK | fs.constants.X_OK);
+    } catch {
+      throw new CliError("bad-dir", `--dir '${dir}' cannot be read`);
+    }
+    return fs.realpathSync(resolved);
+  }
+  let folder = cwd;
+  for (; ; ) {
+    if (lstat(path.join(folder, ".git")) !== void 0) return fs.realpathSync(folder);
+    const parent = path.dirname(folder);
+    if (parent === folder) return fs.realpathSync(cwd);
+    folder = parent;
+  }
+}
+function readLayout(root, relative2, warnings) {
+  let text = "";
+  try {
+    text = fs.readFileSync(path.join(root, MARKER), "utf8");
+  } catch (error) {
+    warnings.push({
+      code: "unreadable-marker",
+      path: relative2 === "." ? MARKER : `${relative2}/${MARKER}`,
+      message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`
+    });
+  }
+  return FLAT_LINE.test(text) || isFolder(path.join(root, "foundation")) ? "flat" : "legacy";
+}
+function readApps(root, relative2, warnings) {
+  let entries;
+  try {
+    entries = fs.readdirSync(root, { withFileTypes: true });
+  } catch (error) {
+    warnings.push({ code: "unreadable-folder", path: relative2, message: `cannot list apps (${errorText(error)})` });
+    return [];
+  }
+  return entries.filter((entry) => !entry.name.startsWith(".")).filter((entry) => entry.isDirectory() || entry.isSymbolicLink() && isFolder(path.join(root, entry.name))).map((entry) => entry.name).sort(byteOrder);
+}
+function markNearest(roots, searchRoot, cwd) {
+  let best;
+  let bestScore = -1;
+  let tied = false;
+  for (const root of roots) {
+    const absolute = path.join(searchRoot, root.path);
+    const parent = path.dirname(absolute);
+    if (!isSameOrInside(cwd, parent)) continue;
+    const score = isSameOrInside(cwd, absolute) ? depth(absolute) : depth(parent);
+    if (score > bestScore) {
+      best = root;
+      bestScore = score;
+      tied = false;
+    } else if (score === bestScore) {
+      tied = true;
+    }
+  }
+  if (best !== void 0 && !tied) best.nearest = true;
+}
+function discover(cwd, dir) {
+  const searchRoot = searchStart(cwd, dir);
+  const realCwd = fs.realpathSync(cwd);
+  const roots = [];
+  const warnings = [];
+  try {
+    fs.readdirSync(searchRoot);
+  } catch (error) {
+    throw new CliError("unreadable-start", `cannot read the search folder ${searchRoot} (${errorText(error)})`);
+  }
+  const pending = [searchRoot];
+  for (let folder = pending.pop(); folder !== void 0; folder = pending.pop()) {
+    const relative2 = path.relative(searchRoot, folder).split(path.sep).join("/") || ".";
+    let entries;
+    try {
+      entries = fs.readdirSync(folder, { withFileTypes: true });
+    } catch (error) {
+      warnings.push({ code: "unreadable-folder", path: relative2, message: `skipped (${errorText(error)})` });
+      continue;
+    }
+    for (const entry of entries) {
+      if (entry.name === MARKER && !entry.isDirectory()) {
+        const layout = readLayout(folder, relative2, warnings);
+        roots.push({ path: relative2, layout, apps: layout === "legacy" ? readApps(folder, relative2, warnings) : [], nearest: false });
+      }
+      if (entry.isDirectory() && !EXCLUDED_FOLDERS.has(entry.name)) {
+        pending.push(path.join(folder, entry.name));
+      }
+    }
+  }
+  roots.sort((a, b) => byteOrder(a.path, b.path));
+  warnings.sort((a, b) => byteOrder(a.path, b.path) || byteOrder(a.code, b.code));
+  markNearest(roots, searchRoot, realCwd);
+  return { searchRoot, roots, warnings };
+}
+
+// cli/src/commands/roots.ts
+var rootsCommand = {
+  name: "roots",
+  summary: "List context/ roots with their layout and apps, and mark the nearest (read-only)",
+  usage: [
+    "specbound roots [--dir <path>] [--json]",
+    "",
+    "Searches from --dir, else from the nearest folder above the current one that has .git,",
+    "else from the current folder. Skips node_modules, .git, dist, build, .next and coverage."
+  ],
+  options: { dir: { type: "string" } },
+  run({ values, json, cwd }) {
+    const dir = typeof values.dir === "string" ? values.dir : void 0;
+    const { searchRoot, roots, warnings } = discover(cwd, dir);
+    if (json) {
+      printJson({ schema_version: SCHEMA_VERSION, command: "roots", search_root: searchRoot, roots, warnings });
+      return EXIT_OK;
+    }
+    if (roots.length === 0) {
+      printText(`No context roots found under ${searchRoot}. Run /sdd-init to create one.`);
+    } else {
+      const pathWidth = Math.max(...roots.map((root) => root.path.length));
+      const lines = roots.map((root) => {
+        const parts = [root.path.padEnd(pathWidth), root.layout.padEnd(6)];
+        if (root.layout === "legacy") parts.push(`apps: ${root.apps.length > 0 ? root.apps.join(", ") : "(none)"}`);
+        if (root.nearest) parts.push("(nearest)");
+        return parts.join("  ").trimEnd();
+      });
+      printText(lines.join("\n"));
+    }
+    for (const warning of warnings) printWarning(`${warning.path}: ${warning.message}`);
+    return EXIT_OK;
+  }
+};
+
 // cli/src/version.ts
 var VERSION = true ? "0.7.0" : "0.0.0-source";
 
 // cli/src/main.ts
 var MIN_NODE_MAJOR = 22;
-var COMMANDS = [];
+var COMMANDS = [rootsCommand];
 var GLOBAL_OPTIONS = {
   json: { type: "boolean" },
   help: { type: "boolean", short: "h" },

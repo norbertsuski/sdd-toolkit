@@ -2,6 +2,7 @@
 // is what users run. Rebuild it (`npm run build`) before running tests after a source change.
 import * as childProcess from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
 
@@ -30,4 +31,27 @@ export function runJson(args: string[], cwd: string = REPO): { code: number | nu
 export function packageVersion(): string {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO, "package.json"), "utf8")) as { version: string };
   return pkg.version;
+}
+
+/**
+ * Builds a folder tree in a fresh temporary folder and returns its real path.
+ * Keys ending in "/" are folders; other keys are files with the given content.
+ * Never commit a real .sdd.yml: tests build theirs here.
+ */
+export function makeTree(spec: Record<string, string>): string {
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "specbound-test-")));
+  for (const [relative, content] of Object.entries(spec)) {
+    const target = path.join(base, relative);
+    if (relative.endsWith("/")) {
+      fs.mkdirSync(target, { recursive: true });
+    } else {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, content);
+    }
+  }
+  return base;
+}
+
+export function removeTree(base: string): void {
+  fs.rmSync(base, { recursive: true, force: true });
 }
