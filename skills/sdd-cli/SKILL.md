@@ -13,23 +13,101 @@ description: >
 
 # sdd-cli — the `specbound` command-line tool
 
-`specbound` is a small command-line tool for the files the `sdd-*` skills read and write. It is one JavaScript file, `scripts/specbound.mjs` in this skill's folder, and needs only Node.js 22 or later. It works offline, sends nothing anywhere, and never writes a file.
+`specbound` is a small command-line tool for the files the `sdd-*` skills read and write. Agents parse its JSON, people read its text, and CI keys on its exit codes.
 
-The file is generated from `cli/src` in the Specbound repo. Never edit it by hand.
+**What it is:**
+
+- One JavaScript file, `scripts/specbound.mjs` in this skill's folder. It needs only Node.js 22 or later, on macOS or Linux (Windows through WSL). It has no dependencies and needs no `npm install`.
+- Offline. It never opens a network connection and collects no usage data.
+- Read-only in this version. No command writes, moves or deletes a file.
+
+**What it is not (yet):** it does not validate `context/` folders or report the state of changes. Those commands come in later releases. Until then the skills do that work themselves, as they always have.
+
+The file is generated from `cli/src` in the Specbound repo. Never edit it by hand: change `cli/src` and run `npm run build`.
 
 ## Running it
 
-From any skill, run the bundle by its path relative to this skill's folder:
+**From a skill (the agent's shell):** run the bundle by its path relative to this skill's folder, as `node <this-skill-folder>/scripts/specbound.mjs …`. A skill other than this one finds it as `../sdd-cli/scripts/specbound.mjs` next to its own folder. That works for the Claude Code plugin and for `sdd-*` folders copied into Codex or Cursor, because the bundle travels inside the skill folder. Skills follow `references/running-the-cli.md` for the lookup order, the Node check and the message to print when the CLI is missing.
+
+**From a terminal or CI:** install it once and run `specbound`:
 
 ```bash
-node <path-to-this-skill>/scripts/specbound.mjs --version
+npm install -g github:norbertsuski/specbound
+specbound --version
 ```
+
+The install downloads the repo and links the same bundled file as the `specbound` command. Nothing is built and no dependencies are installed. To pin a version, add `#<tag-or-commit>` to the URL.
+
+In GitHub Actions:
+
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: 22
+- run: npm install -g github:norbertsuski/specbound
+- run: specbound roots --json
+```
+
+**Updating:** the plugin's copy updates with `/plugin update`. Codex and Cursor copies update when you copy the `sdd-*` folders again. A terminal install updates when you re-run the `npm install -g` line.
 
 ## Commands
 
-| Command | What it does | Exit codes |
-|---|---|---|
-| `specbound --version [--json]` | Prints the CLI version | 0 |
-| `specbound --help` | Prints usage | 0 |
+### `specbound --version [--json]`
 
-Exit codes for every command: `0` ok, `1` a check found problems, `2` the command did not run (usage or environment error). With `--json`, stdout holds exactly one JSON document, errors included.
+Prints the version, for example `0.8.0`. With `--json`: `{ "schema_version": 1, "version": "0.8.0" }`.
+
+### `specbound --help`, `specbound <command> --help`
+
+Prints usage to stdout and exits 0. Running `specbound` with no arguments does the same.
+
+### `specbound roots [--dir <path>] [--json]`
+
+Lists every context root (a folder holding a `.sdd.yml` marker) exactly as `../sdd-shape/references/context-resolution.md` defines discovery and layout detection:
+
+- **Search start:** `--dir` when given (exit 2 if it is not a readable folder). Otherwise the nearest folder at or above the current one that contains `.git` (a folder, or a file in a git worktree), else the current folder.
+- **Walk:** every `.sdd.yml` under the search start. It never enters `node_modules`, `.git`, `dist`, `build`, `.next` or `coverage`, and never follows symlinked folders. A folder it cannot read is skipped with a warning.
+- **Layout:** `flat` when a line of the marker starts with `layout:`, optional blanks and `flat`, or the root has a direct `foundation/` folder. `legacy` otherwise.
+- **Apps:** a legacy root's non-hidden subfolders, sorted. Flat roots have none.
+- **Nearest:** the deepest root whose parent folder is the current folder or one of its ancestors. When the current folder is inside a root, that root wins. Two roots with the same parent and the current folder in neither: none is marked.
+
+Text output, one line per root, sorted by path:
+
+```
+context          flat    (nearest)
+posting/context  legacy  apps: assets, listing
+```
+
+With no roots it prints `No context roots found under <folder>. Run /sdd-init to create one.` and exits 0. Warnings go to stderr.
+
+JSON output:
+
+```json
+{
+  "schema_version": 1,
+  "command": "roots",
+  "search_root": "/abs/real/path/of/the/search/start",
+  "roots": [
+    { "path": "context", "layout": "flat", "apps": [], "nearest": true },
+    { "path": "posting/context", "layout": "legacy", "apps": ["assets", "listing"], "nearest": false }
+  ],
+  "warnings": [{ "code": "unreadable-folder", "path": "locked", "message": "skipped (EACCES)" }]
+}
+```
+
+`path` is relative to `search_root`, with `/` separators (`.` is the search start itself). `search_root` is a real path, with symlinks resolved.
+
+## Output and exit codes
+
+| Exit | Meaning |
+|---|---|
+| `0` | Success. |
+| `1` | A check found problems. No command returns it yet; `validate` will. |
+| `2` | The command did not run: an unknown command or option, a bad `--dir`, Node older than 22, an unreadable search folder, or an internal error. Never read it as a pass. |
+
+In text mode, results go to stdout, and errors and warnings to stderr. With `--json`, stdout holds exactly one JSON document, errors included. Every document carries `schema_version` (1 today). An error document looks like this:
+
+```json
+{ "schema_version": 1, "command": "roots", "error": { "code": "bad-dir", "message": "--dir 'x' is not a folder" } }
+```
+
+`command` is `null` when no valid command was named. Error codes: `unknown-command`, `unknown-option`, `unexpected-argument`, `invalid-option-value`, `usage` (any other argument error), `bad-dir`, `unreadable-start`, `node-too-old`, `internal-error`. Warning codes (`roots`): `unreadable-folder` (skipped), `unreadable-marker` (layout decided by folder structure).

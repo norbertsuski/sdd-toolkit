@@ -389,29 +389,29 @@ None for users: no existing skill or `context/` file changes behaviour. The one 
 
 #### Automated
 
-- [x] 2.1 Typecheck, tests and bundle check pass
-- [x] 2.2 `specbound roots --json` in this repo lists `context` as flat and nearest, and nothing under `fixtures/`
-- [x] 2.3 Repo validators pass, including the tracing samples
+- [x] 2.1 Typecheck, tests and bundle check pass — 9326204
+- [x] 2.2 `specbound roots --json` in this repo lists `context` as flat and nearest, and nothing under `fixtures/` — 9326204
+- [x] 2.3 Repo validators pass, including the tracing samples — 9326204
 
 #### Manual
 
-- [x] 2.4 `specbound roots` agrees with a skill's discovery step on a multi-root repo
-- [x] 2.5 Text output is readable; `--json` parses with `jq`
+- [x] 2.4 `specbound roots` agrees with a skill's discovery step on a multi-root repo — 9326204
+- [x] 2.5 Text output is readable; `--json` parses with `jq` — 9326204
 
 ### Phase 3: Skill, shared reference and docs
 
 #### Automated
 
-- [ ] 3.1 Structure validator passes with 30 skills
-- [ ] 3.2 Orchestration evals pass
-- [ ] 3.3 `--version` matches `.claude-plugin/plugin.json`
-- [ ] 3.4 Bundle check passes after the version bump
+- [x] 3.1 Structure validator passes with 30 skills
+- [x] 3.2 Orchestration evals pass
+- [x] 3.3 `--version` matches `.claude-plugin/plugin.json`
+- [x] 3.4 Bundle check passes after the version bump
 
 #### Manual
 
-- [ ] 3.5 Claude Code loads `sdd-cli` and runs the bundle by path
-- [ ] 3.6 A `cp -R` copy of the skills runs the bundle (Codex/Cursor path)
-- [ ] 3.7 `SKILL.md` and `running-the-cli.md` re-read end to end; relative links resolve
+- [x] 3.5 Claude Code loads `sdd-cli` and runs the bundle by path
+- [x] 3.6 A `cp -R` copy of the skills runs the bundle (Codex/Cursor path)
+- [x] 3.7 `SKILL.md` and `running-the-cli.md` re-read end to end; relative links resolve
 
 ### Phase 4: CI and guards
 

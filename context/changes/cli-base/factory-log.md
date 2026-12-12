@@ -15,6 +15,7 @@
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
 | P1 CLI skeleton and build | inline | deep | inherited / high | done | 0 | bc29e60 |
+| P2 `specbound roots` | inline | standard | inherited / medium | done | 0 | 9326204 |
 
 ### Execution profile decisions
 
