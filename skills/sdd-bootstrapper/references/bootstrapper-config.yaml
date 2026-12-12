@@ -38,8 +38,6 @@ starters:
     cwd_strategy: subdir-then-move
   expo:
     cwd_strategy: subdir-then-move
-  sdd-astro-starter:
-    cwd_strategy: git-clone
   django:
     cwd_strategy: native-cwd
   fastapi:

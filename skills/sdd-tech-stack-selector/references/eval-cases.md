@@ -18,13 +18,13 @@ prd_priors:
   tech_preferences:
     language: <none>  # not always present in PRD
 q0_expected_path: standard
-expected_recommendation_family: [sdd-astro-starter, t3, next]
+expected_recommendation_family: [next, t3]
 expected_socratic_moments:
   - "feature audit if PRD FRs name a payments/auth feature the recommended starter doesn't carry first-class"
-expected_bootstrapper_confidence_surfaced: first-class  # sdd-astro-starter is first-class
+expected_bootstrapper_confidence_surfaced: verified  # next is verified
 ```
 
-Standard path resolves through `recommended_defaults[saas][js] = sdd-astro-starter`. Solo + 4-week timeline + JS family → recommended_default + agent-friendly. (T3 stays as a strong alternative; the recommendation leads with sdd-astro-starter when both compete.)
+Standard path resolves through `recommended_defaults[saas][js] = next`. Solo + 4-week timeline + JS family → recommended_default + agent-friendly. (T3 stays as a strong alternative; the recommendation leads with next when both compete.)
 
 ---
 
@@ -63,13 +63,13 @@ prd_priors:
 residual_answers:
   language_family: js
 q0_expected_path: standard
-expected_recommendation_family: [sdd-astro-starter, astro]
+expected_recommendation_family: [next, astro]
 expected_socratic_moments:
   - "clarifying scope: static vs dynamic before locking"
-expected_bootstrapper_confidence_surfaced: first-class  # sdd-astro-starter
+expected_bootstrapper_confidence_surfaced: verified  # next and astro are both verified
 ```
 
-Standard path resolves through `recommended_defaults[web][js] = sdd-astro-starter`. For a true static portfolio with no auth/database, Astro alone may be the better pick — the skill should ask one clarifying question.
+Standard path resolves through `recommended_defaults[web][js] = next`. For a true static portfolio with no auth/database, Astro alone may be the better pick — the skill should ask one clarifying question.
 
 ---
 
@@ -188,28 +188,28 @@ residual_answers:
   tech_preferences:
     avoid: [php]
 q0_expected_path: standard
-expected_recommendation_family: [sdd-astro-starter, t3]
+expected_recommendation_family: [next, t3]
 expected_socratic_moments:
   - "if user later flips and asks about Laravel, Socratic challenge fires comparing against quality-bar"
-expected_bootstrapper_confidence_surfaced: first-class
+expected_bootstrapper_confidence_surfaced: verified  # next
 ```
 
-Standard path; recommended_defaults[saas][js] = sdd-astro-starter. The avoid: [php] entry means Laravel is silently dropped from any candidate list (Step A filter 4). If the user later names Laravel anyway, Step B's Socratic challenge fires (Laravel passes the gates, but the user's avoid-list takes precedence — the challenge surfaces the conflict, not a quality failure).
+Standard path; recommended_defaults[saas][js] = next. The avoid: [php] entry means Laravel is silently dropped from any candidate list (Step A filter 4). If the user later names Laravel anyway, Step B's Socratic challenge fires (Laravel passes the gates, but the user's avoid-list takes precedence — the challenge surfaces the conflict, not a quality failure).
 
 ---
 
-## Case 10 — Best-effort confidence surfacing
+## Case 10 — First-class confidence surfacing
 
 ```yaml
 prd_priors:
   product_type: web-app
 residual_answers:
   language_family: js
-  user_explicit_request: "I want sdd-astro-starter specifically"
-q0_expected_path: standard  # recommended default for (web, js)
-expected_recommendation_family: [sdd-astro-starter]
+  user_explicit_request: "I want SvelteKit specifically"
+q0_expected_path: custom  # the user turns down the (web, js) default
+expected_recommendation_family: [sveltekit]
 expected_socratic_moments: []
 expected_bootstrapper_confidence_surfaced: first-class  # registry says first-class until promoted
 ```
 
-Verifies Step E surfaces the `bootstrapper_confidence: first-class` value verbatim in conversation: "Bootstrapper has this stack registered with a valid CLI but hasn't been battle-tested. Expect mostly-smooth scaffolding with occasional manual steps." The user proceeds knowingly. Note the `sdd-astro-starter` card stays at `first-class` until verified end-to-end through bootstrapper, at which point promote to `verified`.
+Verifies Step E surfaces the `bootstrapper_confidence: first-class` value verbatim in conversation: "Bootstrapper has this stack registered with a valid CLI but hasn't been battle-tested. Expect mostly-smooth scaffolding with occasional manual steps." The user proceeds knowingly. Note the `sveltekit` card stays at `first-class` until verified end-to-end through bootstrapper, at which point promote to `verified` and pick another `first-class` starter for this case.
