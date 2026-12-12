@@ -10,7 +10,7 @@
 
 AI coding agents write code fast, but on anything bigger than a single prompt they lose the thread: requirements get guessed, plans live only in chat history, and nobody checks the result against what was asked. **Specbound** is a Claude Code plugin (also usable as native Agent Skills in OpenAI Codex and Cursor) that makes the spec the source of truth. Every step writes a plain Markdown artifact into a `context/` folder in your repo, and the next step reads it. Requirements, decisions and progress survive across sessions, agents and teammates.
 
-- **29 `/sdd-*` skills** covering the full lifecycle: discovery → PRD → tech stack → roadmap → research → plan → implement (TDD / E2E) → review → merge request → archive.
+- **30 `/sdd-*` skills** covering the full lifecycle: discovery → PRD → tech stack → roadmap → research → plan → implement (TDD / E2E) → review → merge request → archive.
 - **Greenfield and brownfield.** Start from an idea, or assess and evolve an existing codebase (stack assessment, health check, test rollout).
 - **Estimates before commitment (`/sdd-estimate`).** Compares a document, ticket or design with your code and answers in weeks for frontend, backend and mobile, without a shaping session.
 - **Agent Factory (`/sdd-run`).** Drives one change end-to-end: routes missing preparation, picks single-agent vs. multi-agent execution, sizes model/effort per phase, verifies independently, and resumes after interruption.
@@ -61,7 +61,7 @@ Then, in any project:
 
 Unsure where you are? `/sdd-help <project>` reports the current stage and the single next command.
 
-This repo is a Claude Code plugin marketplace. It currently ships one plugin, **specbound**: the spec-driven development (SDD) skill family (29 `sdd-*` skills), including two orchestration layers, the `/sdd-run` Agent Factory (one change) and the `/sdd-project-run` Project Factory (a whole project).
+This repo is a Claude Code plugin marketplace. It currently ships one plugin, **specbound**: the spec-driven development (SDD) skill family (30 `sdd-*` skills), including two orchestration layers, the `/sdd-run` Agent Factory (one change) and the `/sdd-project-run` Project Factory (a whole project).
 
 ## Install
 
@@ -221,6 +221,7 @@ Listed roughly in pipeline order.
 | `sdd-lesson` | Capture a recurring rule / lesson |
 | `sdd-archive` | Archive a completed change |
 | `sdd-archive-project` | Archive a whole completed project (foundation folder) |
+| `sdd-cli` | Run the `specbound` command-line tool (a helper outside the chain): list context roots, show its version |
 
 ## The Agent Factory (`/sdd-run`)
 

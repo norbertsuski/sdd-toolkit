@@ -6,7 +6,7 @@ Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: id
 
 - `.claude-plugin/plugin.json` — plugin manifest (name `specbound`, `version`).
 - `.claude-plugin/marketplace.json` — marketplace `specbound`; one plugin with `source: "./"` (repo root is the plugin).
-- `skills/sdd-*/SKILL.md` — one folder per skill (29 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
+- `skills/sdd-*/SKILL.md` — one folder per skill (30 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
 - `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
 - `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
 - `.github/workflows/validate.yml` — CI; runs exactly those three scripts on push to `main` and on PRs.
@@ -34,7 +34,7 @@ All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live 
 
 `validate-structure.sh` enforces most of this; extend it when you add a new cross-skill contract.
 
-1. New skill folder -> bump the skill count (currently 29) in `README.md` (`(N \`sdd-*\` skills)` plus a table row `| \`sdd-name\` |`) and in `skills/sdd-help/SKILL.md` (`Installed in this repo (N)`, `All N commands`, and a mention of the skill).
+1. New skill folder -> bump the skill count (currently 30) in `README.md` (`(N \`sdd-*\` skills)` plus a table row `| \`sdd-name\` |`) and in `skills/sdd-help/SKILL.md` (`Installed in this repo (N)`, `All N commands`, and a mention of the skill).
 2. Changing orchestration wording: the validator greps for exact phrases (e.g. "Agent Factory for a Single Change", "sole writer", "ends the session awaiting merge", "FACTORY RESULT"). Rewording them breaks CI; update the script in the same change.
 3. New roadmap-state/eval behaviour -> add a case row to `skills/sdd-project-run/references/eval-cases.md` (IDs like `PS-01`, `MR-02`) and, if the transition is deterministic, to `validate-orchestration-evals.sh`.
 4. Starter changes: registry `cmd_template` must match its `cwd_strategy` and have a row in `sdd-bootstrapper/references/scaffold-merge.md`.
