@@ -1,11 +1,11 @@
-# sdd-toolkit
+# specbound
 
-Source repo of the **sdd-skills** Claude Code plugin (Spec-Driven Development: idea -> PRD -> roadmap -> plan -> implement -> review), published through the single-plugin **sdd-toolkit** marketplace. There is no application code: the product is Markdown skills plus a few shell helpers. Overview, skill table and install steps live in [README.md](README.md); do not duplicate them here.
+Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: idea -> PRD -> roadmap -> plan -> implement -> review), published through the single-plugin **specbound** marketplace (both named `sdd-toolkit` / `sdd-skills` before 0.7.0; local clones may still use the old folder name). There is no application code: the product is Markdown skills plus a few shell helpers. Overview, skill table and install steps live in [README.md](README.md); do not duplicate them here.
 
 ## Layout
 
-- `.claude-plugin/plugin.json` — plugin manifest (name `sdd-skills`, `version`).
-- `.claude-plugin/marketplace.json` — marketplace `sdd-toolkit`; one plugin with `source: "./"` (repo root is the plugin).
+- `.claude-plugin/plugin.json` — plugin manifest (name `specbound`, `version`).
+- `.claude-plugin/marketplace.json` — marketplace `specbound`; one plugin with `source: "./"` (repo root is the plugin).
 - `skills/sdd-*/SKILL.md` — one folder per skill (29 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
 - `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
 - `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
@@ -20,7 +20,7 @@ bash scripts/validate-orchestration-evals.sh
 python3 scripts/validate-tracing-samples.py
 ```
 
-All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with `claude --plugin-dir /path/to/sdd-toolkit`.
+All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with `claude --plugin-dir /path/to/specbound`.
 
 ## Writing skills
 
@@ -52,4 +52,5 @@ Conventional Commits, lowercase, imperative: `feat(skills): add sdd-bootstrapper
 
 - Repo was extracted from an internal plugin and genericized: some skills mention `/sdd-contract` (not shipped); `sdd-help` documents it as not installed. Do not "fix" those references by adding the skill.
 - Sibling repo `../sdd-pm-toolkit` (plugin `sdd-pm-skills`, pm-* skills) shares the `context/` file formats but is a separate plugin; changes here don't ship there.
+- Product name vs skill prefix: the product is Specbound, but skills keep the `sdd-` prefix (it names the method, and the roadmap's ``Ready for `/sdd-plan` `` column is a format shared with `sdd-pm-toolkit`). Do not rename skills to `specbound-*`.
 - Skills are prompts, not code: a passing validator proves structure only. Re-read the affected SKILL.md end to end after edits, including cross-skill links.

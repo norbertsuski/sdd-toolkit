@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Static structural validation for the sdd-skills plugin.
+# Static structural validation for the specbound plugin.
 # Checks the mechanical invariants that keep the skill family consistent —
 # frontmatter presence, skill counts in the docs, cross-reference resolution,
 # and the orchestration-layer contracts. Run from the repo root:

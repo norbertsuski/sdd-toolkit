@@ -1,11 +1,11 @@
 {
-  "name": "sdd-toolkit",
+  "name": "specbound",
   "owner": {
     "name": "Norbert Suski"
   },
   "plugins": [
     {
-      "name": "sdd-skills",
+      "name": "specbound",
       "source": "./",
       "description": "Spec-driven development (SDD) skill family for Claude Code: idea → PRD → roadmap → plan → implement → review, with Agent Factory and Project Factory orchestrators",
       "category": "development",

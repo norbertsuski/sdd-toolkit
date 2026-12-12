@@ -18,10 +18,11 @@
 # the affected list into the prompt's Context block. That's an additive
 # optimization, not required for correctness.
 #
-# The skill is sourced from `.claude/skills/sdd-impl-review-ci/`, which
-# `@przeprogramowani/sdd-toolkit`'s install step (or your equivalent
-# vendoring) populates. If you vendor the skill elsewhere, adjust the
-# `Stage impl-review-ci skill` step's archive path.
+# The skill is sourced from `.claude/skills/sdd-impl-review-ci/` on the base
+# branch. Commit it there by copying the `skills/sdd-impl-review-ci/` folder
+# from Specbound (https://github.com/norbertsuski/specbound); it has no links
+# to other skill folders, so it works on its own. If you vendor the skill
+# elsewhere, adjust the `Stage impl-review-ci skill` step's archive path.
 
 ---
 name: Impl Review

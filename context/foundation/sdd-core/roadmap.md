@@ -3,7 +3,7 @@ project: 'SDD Core'
 version: 1
 status: draft
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-12
 prd_version: 1
 main_goal: quality
 top_blocker: decisions
@@ -14,6 +14,7 @@ top_blocker: decisions
 > Derived from `context/foundation/sdd-core/prd.md` (v1) + auto-researched codebase baseline.
 > Edit-in-place; archive when superseded.
 > Slices below are listed in dependency order. The "At a glance" table is the index.
+> Renamed 2026-12-12: the product is now **Specbound** (plugin and marketplace `specbound`, from v0.7.0), and the CLI from F-02 is the `specbound` command. Skills keep their `sdd-*` names. Text written before the rename, including the PRD, uses the old name `sdd-toolkit`.
 
 ## Vision recap
 
