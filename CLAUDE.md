@@ -1,0 +1,55 @@
+# sdd-toolkit
+
+Source repo of the **sdd-skills** Claude Code plugin (Spec-Driven Development: idea -> PRD -> roadmap -> plan -> implement -> review), published through the single-plugin **sdd-toolkit** marketplace. There is no application code: the product is Markdown skills plus a few shell helpers. Overview, skill table and install steps live in [README.md](README.md); do not duplicate them here.
+
+## Layout
+
+- `.claude-plugin/plugin.json` — plugin manifest (name `sdd-skills`, `version`).
+- `.claude-plugin/marketplace.json` — marketplace `sdd-toolkit`; one plugin with `source: "./"` (repo root is the plugin).
+- `skills/sdd-*/SKILL.md` — one folder per skill (29 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
+- `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
+- `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
+- `.github/workflows/validate.yml` — CI; runs exactly those three scripts on push to `main` and on PRs.
+- No `tests/` dir, no package.json, no Makefile. `.claude/` is gitignored.
+
+## Validate (run before every commit)
+
+```
+bash scripts/validate-structure.sh
+bash scripts/validate-orchestration-evals.sh
+python3 scripts/validate-tracing-samples.py
+```
+
+All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with `claude --plugin-dir /path/to/sdd-toolkit`.
+
+## Writing skills
+
+- Frontmatter is only `name` and `description`, within the first 5 lines of `SKILL.md`. `name` must equal the folder name and be prefixed `sdd-`. Descriptions say what the skill does, give trigger phrases (English, often Polish too) and where it sits in the chain ("Use AFTER /sdd-x, BEFORE /sdd-y").
+- Shared material is referenced by relative path across skills, e.g. `../sdd-shape/references/context-resolution.md`, `plain-mode.md`, `prd-schema.md`. Those links must also work after users `cp -R` the `sdd-*` folders into Codex/Cursor skill dirs, so keep links relative, never absolute or plugin-root-based.
+- Skills read/write artifacts under the user's `$CONTEXT_ROOT` (the `context/` folder: `changes/`, `foundation/<slug>/`, `estimates/`, `archive/`). Path resolution is defined once in `sdd-shape/references/context-resolution.md`; reuse it instead of hardcoding paths.
+- Orchestration contracts live in `skills/sdd-run/references/` (execution profiles, run-result contract, verification freshness, worker contract, log format) and `skills/sdd-project-run/references/` (project state, project-log format, `eval-cases.md`). Layer boundary: `/sdd-run` = one change; `/sdd-project-run` = whole roadmap and the only caller of `/sdd-run`.
+- Bootstrapper config (`sdd-bootstrapper/references/bootstrapper-config.yaml`) must only name starters present in `sdd-tech-stack-selector/references/starter-registry.yaml`.
+
+## Adding or changing a skill: keep these in sync
+
+`validate-structure.sh` enforces most of this; extend it when you add a new cross-skill contract.
+
+1. New skill folder -> bump the skill count (currently 29) in `README.md` (`(N \`sdd-*\` skills)` plus a table row `| \`sdd-name\` |`) and in `skills/sdd-help/SKILL.md` (`Installed in this repo (N)`, `All N commands`, and a mention of the skill).
+2. Changing orchestration wording: the validator greps for exact phrases (e.g. "Agent Factory for a Single Change", "sole writer", "ends the session awaiting merge", "FACTORY RESULT"). Rewording them breaks CI; update the script in the same change.
+3. New roadmap-state/eval behaviour -> add a case row to `skills/sdd-project-run/references/eval-cases.md` (IDs like `PS-01`, `MR-02`) and, if the transition is deterministic, to `validate-orchestration-evals.sh`.
+4. Starter changes: registry `cmd_template` must match its `cwd_strategy` and have a row in `sdd-bootstrapper/references/scaffold-merge.md`.
+5. Tracing rule changes: update the contract (`skills/sdd-shape/references/requirement-tracing.md`), the samples in `fixtures/tracing/` and `scripts/validate-tracing-samples.py` together. Write expected results by hand from the contract, never from the script's output.
+
+## Versioning and release
+
+Versioning is manual: bump `version` in `.claude-plugin/plugin.json` (semver) in the same commit as a user-visible skill change, otherwise `/plugin update` will not pick it up. There is no CHANGELOG; history is in `git log`. Release = merge to `main`, then users run `/plugin marketplace update` and `/plugin update`.
+
+## Commit style
+
+Conventional Commits, lowercase, imperative: `feat(skills): add sdd-bootstrapper greenfield scaffolder (v0.5.0)`, `fix(skills): ... (v0.3.2)`, `docs: ...`, `ci: ...`, `chore: ...`. Skill-behaviour commits use scope `skills` and append the new plugin version in parentheses when `plugin.json` is bumped. Do not add per-skill scopes.
+
+## Gotchas
+
+- Repo was extracted from an internal plugin and genericized: some skills mention `/sdd-contract` (not shipped); `sdd-help` documents it as not installed. Do not "fix" those references by adding the skill.
+- Sibling repo `../sdd-pm-toolkit` (plugin `sdd-pm-skills`, pm-* skills) shares the `context/` file formats but is a separate plugin; changes here don't ship there.
+- Skills are prompts, not code: a passing validator proves structure only. Re-read the affected SKILL.md end to end after edits, including cross-skill links.

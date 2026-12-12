@@ -1,0 +1,5 @@
+# Set by /sdd-init. layout: flat marks this as a flat context root (see
+# ../sdd-shape/references/context-resolution.md). Audience preference lives in
+# the gitignored .sdd.local.yml next to this file, not here — see
+# skills/sdd-shape/references/plain-mode.md.
+layout: flat

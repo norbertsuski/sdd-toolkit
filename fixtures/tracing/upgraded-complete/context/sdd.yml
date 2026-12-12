@@ -1,0 +1,4 @@
+# Set by /sdd-init.
+layout: flat
+tracing: 1                  # format version
+tracing_since: 2026-03-10   # date the folder opted in

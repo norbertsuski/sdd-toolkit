@@ -80,13 +80,15 @@ operate on them as before.
 Two separate files, two separate concerns:
 
 - `ROOT/.sdd.yml` — **committed**, shared by the whole team. Marks this root as flat
-  (`layout: flat`) only. No `audience:` key belongs here.
+  (`layout: flat`), the only key this skill writes. It may also hold the optional tracing keys
+  defined in `../sdd-shape/references/requirement-tracing.md`; leave those alone. No `audience:`
+  key belongs here.
 - `ROOT/.sdd.local.yml` — **gitignored**, per-operator. Records which voice (`plain` or
   `technical`) this individual operator wants, per the audience resolution contract in
   `../sdd-shape/references/plain-mode.md`. Each teammate answers this once, in their own clone;
   it is never shared or committed.
 
-**`ROOT/.sdd.yml` (layout only).** Idempotent:
+**`ROOT/.sdd.yml` (layout marker).** Idempotent:
 
 - If absent, create it fresh (see template below). On a per-app root (Step 1), write only the
   comment `# Set by /sdd-init. No layout key: this is a legacy per-app context root.`, so the
@@ -161,5 +163,5 @@ Stop. Do not chain into `/sdd-shape` or any other skill; the user runs those whe
 - **Idempotent.** Re-running `/sdd-init` on an initialized root is a no-op (with a status print). It must never overwrite existing content.
 - **Folders are lazy.** `/sdd-init` does not pre-create `ROOT/foundation/`, `ROOT/changes/`, or `ROOT/archive/`. The entry skills create them (and any per-project subfolder) the first time they write into this root.
 - **`lessons.md` and other foundation docs are not scaffolded here.** Those files are owned end-to-end by the skills that read and write them (e.g. `/sdd-lesson`, `/sdd-impl-review`'s triage branches), which self-bootstrap them under `ROOT/foundation/` on first use.
-- **`ROOT/.sdd.yml` carries `layout: flat` only**, marking this directory as a discoverable flat context root. It is committed and shared by the whole team. Written once (idempotent; `layout:` is backfilled onto older flat roots that predate it, never onto per-app roots; a stale `audience:` key from an older version of this skill is dropped on the next run). Read by the entry skills to resolve `CONTEXT_ROOT`. See `../sdd-shape/references/context-resolution.md`.
+- **`/sdd-init` writes only `layout: flat` to `ROOT/.sdd.yml`**, marking this directory as a discoverable flat context root. Optional tracing keys (`../sdd-shape/references/requirement-tracing.md`) are left alone. The file is committed and shared by the whole team. Written once (idempotent; `layout:` is backfilled onto older flat roots that predate it, never onto per-app roots; a stale `audience:` key from an older version of this skill is dropped on the next run). Read by the entry skills to resolve `CONTEXT_ROOT`. See `../sdd-shape/references/context-resolution.md`.
 - **`ROOT/.sdd.local.yml` carries the per-operator `audience:` preference** (`plain` | `technical`). It is gitignored and never committed — each teammate answers the audience question once, in their own clone, and the answer stays local to them. `/sdd-init` creates `ROOT/.gitignore` (containing `.sdd.local.yml`) alongside it so the file can never accidentally land in version control. `audience:` here is the sole source of the operator's voice preference — there is no committed override; every audience-aware skill reads it (or asks once if absent). See `../sdd-shape/references/plain-mode.md` for the full audience resolution order.

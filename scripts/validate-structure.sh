@@ -7,7 +7,8 @@
 #   bash scripts/validate-structure.sh
 #
 # Exits non-zero on any failure. Extend this file when adding a skill or a
-# cross-skill contract; it is the repo's only automated check.
+# cross-skill contract. CI also runs validate-orchestration-evals.sh and
+# validate-tracing-samples.py.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -296,14 +297,25 @@ grep -q "estimates/<slug>.md" skills/sdd-plan/SKILL.md \
   && ok "sdd-plan recognises an estimate as an upstream artifact" \
   || err "sdd-plan does not recognise estimates/<slug>.md"
 
-# --- 14. CI runs this validator -----------------------------------------
+# --- 14. requirement tracing is connected and samples stay hidden --------
+grep -qF "requirement-tracing.md" skills/sdd-shape/references/context-resolution.md \
+  && ok "context-resolution.md references the requirement tracing contract" \
+  || err "context-resolution.md does not reference requirement-tracing.md"
+# A real marker here would be offered as a context root (see fixtures/tracing/README.md).
+markers=$(find fixtures skills -name .sdd.yml)
+[[ -z "$markers" ]] \
+  && ok "no real .sdd.yml marker under fixtures/ or skills/" \
+  || err "real .sdd.yml marker found: $markers"
+
+# --- 15. CI runs every validator ----------------------------------------
 CI_FILE=.github/workflows/validate.yml
 [[ -f "$CI_FILE" ]] \
   && grep -qF "run: bash scripts/validate-structure.sh" "$CI_FILE" \
   && grep -qF "run: bash scripts/validate-orchestration-evals.sh" "$CI_FILE" \
-  && [[ -f scripts/validate-orchestration-evals.sh ]] \
-  && ok "GitHub Actions runs structural and deterministic orchestration evals" \
-  || err "$CI_FILE does not run both orchestration validators"
+  && grep -qF "run: python3 scripts/validate-tracing-samples.py" "$CI_FILE" \
+  && [[ -f scripts/validate-orchestration-evals.sh && -f scripts/validate-tracing-samples.py ]] \
+  && ok "GitHub Actions runs the structure, orchestration and tracing checks" \
+  || err "$CI_FILE does not run all three validators"
 
 echo
 if [[ $fail -eq 0 ]]; then

@@ -9,12 +9,15 @@ paths are relative to.
 
 A **context root** is a directory named `context/` that contains a `.sdd.yml`
 marker. A repo may contain several — one at the repo root, and/or one under each
-team's directory (e.g. `posting/context/`, `listing/context/`). `.sdd.yml` holds
-one key:
+team's directory (e.g. `posting/context/`, `listing/context/`). One key in
+`.sdd.yml` is used for resolution:
 
 ```yaml
 layout: flat            # flat | (absent = legacy app-partitioned)
 ```
+
+The file may also hold the optional `tracing` and `tracing_since` keys, defined in
+`requirement-tracing.md`. They never affect which root or layout is resolved.
 
 ## Discovery
 
@@ -72,7 +75,8 @@ For a discovered root `R`:
   in the result; none found → continue without a root and answer in chat, instead of
   requiring `/sdd-init`.
 - `audience` is a per-operator preference in `$CONTEXT_ROOT/.sdd.local.yml` (gitignored); see
-  `plain-mode.md`. The committed `.sdd.yml` holds `layout:` only.
+  `plain-mode.md`. It never goes in the committed `.sdd.yml`, which holds `layout:` and the
+  optional tracing keys (`requirement-tracing.md`).
 
 ## Frontmatter rule
 
