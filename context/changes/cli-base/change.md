@@ -1,0 +1,16 @@
+---
+change_id: cli-base
+title: Create the installable CLI base
+status: planned
+created: 2026-12-12
+updated: 2026-12-12
+archived_at: null
+---
+
+## Notes
+
+Roadmap item F-02 in `context/foundation/sdd-core/roadmap.md`. PRD refs: FR-010, FR-016, Quality
+requirements. Settles the item's two unknowns: what the CLI needs on a user's machine and how it is
+installed (Node 22 or later, one bundled file), and how Codex and Cursor copies get it (the bundle
+lives in the `sdd-cli` skill folder, so `cp -R sdd-*` carries it; Open Roadmap Question 2, CLI
+part only).
